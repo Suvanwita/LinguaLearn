@@ -1,0 +1,158 @@
+{
+  "subject": "mathematics",
+  "display_name": "Mathematics",
+  "context_keywords": [
+    "equation",
+    "theorem",
+    "proof",
+    "variable",
+    "matrix",
+    "vector",
+    "integral",
+    "derivative",
+    "calculus",
+    "algebra",
+    "probability",
+    "polynomial",
+    "limit",
+    "continuous",
+    "differentiable",
+    "linear",
+    "scalar",
+    "domain"
+  ],
+  "terms": [
+    {
+      "term": "Derivative",
+      "aliases": ["derivatives", "differentiation"],
+      "requires_context": false,
+      "context_keywords": ["calculus", "rate of change", "slope", "tangent", "limit", "function"],
+      "definition": "The instantaneous rate of change of a function with respect to one of its variables.",
+      "bengali_term": "অবকলজ (ডেরিভেটিভ)",
+      "bengali_definition": "কোনো চলকের সাপেক্ষে একটি ফাংশনের তাৎক্ষণিক পরিবর্তনের হার, যা জ্যামিতিকভাবে স্পর্শকের ঢাল নির্দেশ করে।",
+      "hindi_term": "अवकलज (डेरिवेटिव)",
+      "hindi_definition": "किसी चर के सापेक्ष किसी फलन के तात्कालिक परिवर्तन की दर, जो स्पर्शरेखा की ढाल को दर्शाती है।"
+    },
+    {
+      "term": "Integral",
+      "aliases": ["integrals", "integration", "definite integral"],
+      "requires_context": false,
+      "context_keywords": ["calculus", "area", "antiderivative", "curve", "limit"],
+      "definition": "A mathematical operation representing the signed area under a curve or the accumulation of quantities.",
+      "bengali_term": "সমাকলন (ইন্টিগ্রাল)",
+      "bengali_definition": "বক্ররেখার নিচের ক্ষেত্রফল বা অবিচ্ছিন্ন রাশির মোট সমষ্টি নির্ণয়ের গাণিতিক প্রক্রিয়া।",
+      "hindi_term": "समाकलन (इंटीग्रल)",
+      "hindi_definition": "किसी वक्र के नीचे के क्षेत्रफल या सतत राशियों के संचय को मापने की गणितीय संक्रिया।"
+    },
+    {
+      "term": "Eigenvalue",
+      "aliases": ["eigenvalues", "eigenvector", "eigenvectors"],
+      "requires_context": false,
+      "context_keywords": ["matrix", "linear", "transformation", "vector", "determinant"],
+      "definition": "A scalar factor by which a nonzero eigenvector is scaled when transformed by a linear matrix.",
+      "bengali_term": "আইগেনভ্যালু",
+      "bengali_definition": "একটি স্কেলার মান যার দ্বারা কোনো লিনিয়ার রূপান্তরে একটি আইগেনভেক্টরের দৈর্ঘ্য পরিবর্তিত হয় কিন্তু দিক অপরিবর্তিত থাকে।",
+      "hindi_term": "आइगेनमान (Eigenvalue)",
+      "hindi_definition": "वह अदिश गुणांक जिससे किसी रैखिक रूपांतरण में शून्येतर आइगेनसदिश का परिमाण बदलता है।"
+    },
+    {
+      "term": "Matrix",
+      "aliases": ["matrices"],
+      "requires_context": false,
+      "context_keywords": ["row", "column", "linear", "determinant", "inverse", "eigenvalue"],
+      "definition": "A rectangular array of numbers, symbols, or expressions arranged in rows and columns.",
+      "bengali_term": "ম্যাট্রিক্স",
+      "bengali_definition": "সারি ও কলামে সাজানো সংখ্যা বা বীজগাণিতিক রাশির একটি আয়তাকার বিন্যাস।",
+      "hindi_term": "आव्यूह (मैट्रिक्स)",
+      "hindi_definition": "पंक्तियों और स्तंभों में व्यवस्थित संख्याओं या प्रतीकों की एक आयताकार सारणी।"
+    },
+    {
+      "term": "Linear independence",
+      "aliases": ["linearly independent"],
+      "requires_context": false,
+      "context_keywords": ["vector", "basis", "span", "matrix", "linear combination"],
+      "definition": "A property of a set of vectors where no vector can be written as a linear combination of the others.",
+      "bengali_term": "রৈখিক স্বাধীনতা (Linear independence)",
+      "bengali_definition": "ভেক্টরসমষ্টির এমন একটি বৈশিষ্ট্য যেখানে কোনো ভেক্টরকেই অন্য ভেক্টরগুলোর রৈখিক সমাবেশ হিসেবে প্রকাশ করা যায় না।",
+      "hindi_term": "रैखिक स्वतंत्रता",
+      "hindi_definition": "सदिशों के समूह का वह गुण जिसमें किसी भी सदिश को अन्य सदिशों के रैखिक संयोजन के रूप में नहीं लिखा जा सकता।"
+    },
+    {
+      "term": "Probability distribution",
+      "aliases": ["probability distributions"],
+      "requires_context": false,
+      "context_keywords": ["random variable", "variance", "mean", "probability", "density"],
+      "definition": "A mathematical function that assigns probabilities to the possible outcomes of a random variable.",
+      "bengali_term": "সম্ভাবনা বিন্যাস",
+      "bengali_definition": "একটি গাণিতিক ফাংশন যা কোনো দৈব চলকের প্রতিটি সম্ভাব্য ফলাফলের সম্ভাবনা নির্ধারণ করে।",
+      "hindi_term": "प्रायिकता बंटन",
+      "hindi_definition": "एक गणितीय फलन जो किसी यादृच्छिक चर के संभावित परिणामों की प्रायिकता निर्धारित करता है।"
+    },
+    {
+      "term": "Logarithm",
+      "aliases": ["logarithms", "logarithmic"],
+      "requires_context": false,
+      "context_keywords": ["exponent", "base", "exponential", "equation"],
+      "definition": "The inverse operation to exponentiation, indicating the power to which a base must be raised to produce a number.",
+      "bengali_term": "লগারিদম",
+      "bengali_definition": "সূচকের বিপরীত প্রক্রিয়া, যা নির্দিষ্ট ভিত্তিকে কত ঘাতে উন্নীত করলে একটি সংখ্যা পাওয়া যায় তা নির্দেশ করে।",
+      "hindi_term": "लघुगणक (Logarithm)",
+      "hindi_definition": "घातांक की प्रतिलोम संक्रिया, जो बताती है कि किसी आधार को किस घात तक बढ़ाने पर दी गई संख्या प्राप्त होती है।"
+    },
+    {
+      "term": "Polynomial",
+      "aliases": ["polynomials"],
+      "requires_context": false,
+      "context_keywords": ["degree", "coefficient", "root", "variable", "algebra"],
+      "definition": "An algebraic expression consisting of variables and coefficients combined using addition, subtraction, multiplication, and non-negative integer exponents.",
+      "bengali_term": "বহুপদী রাশি",
+      "bengali_definition": "চলক ও সহগের সমন্বয়ে গঠিত বীজগাণিতিক রাশি যেখানে চলকের ঘাত অঋণাত্মক পূর্ণসংখ্যা হয়।",
+      "hindi_term": "बहुपद (Polynomial)",
+      "hindi_definition": "चरों और गुणांकों से बना एक बीजीय व्यंजक जिसमें चर की घात अऋणात्मक पूर्णांक होती है।"
+    },
+    {
+      "term": "Differential equation",
+      "aliases": ["differential equations", "ode", "pde"],
+      "requires_context": false,
+      "context_keywords": ["derivative", "solution", "calculus", "function"],
+      "definition": "An equation that relates an unknown function with one or more of its derivatives.",
+      "bengali_term": "অবকল সমীকরণ",
+      "bengali_definition": "এমন একটি সমীকরণ যা কোনো অজানা ফাংশন এবং তার এক বা একাধিক অবকলজের মধ্যে সম্পর্ক স্থাপন করে।",
+      "hindi_term": "अवकल समीकरण",
+      "hindi_definition": "एक समीकरण जो किसी अज्ञात फलन को उसके एक या अधिक अवकलजों से संबंधित करता है।"
+    },
+    {
+      "term": "Vector space",
+      "aliases": ["vector spaces"],
+      "requires_context": false,
+      "context_keywords": ["vector", "scalar", "basis", "dimension", "linear"],
+      "definition": "A mathematical structure formed by a collection of vectors closed under addition and scalar multiplication.",
+      "bengali_term": "ভেক্টর স্পেস",
+      "bengali_definition": "ভেক্টরের এমন একটি গাণিতিক সেট যা ভেক্টর যোগ এবং স্কেলার গুণের অধীনে আবদ্ধ থাকে।",
+      "hindi_term": "सदिश समष्टि (Vector space)",
+      "hindi_definition": "सदिशों का एक गणितीय समुच्चय जो सदिश योग और अदिश गुणन के अंतर्गत संवृत होता है।"
+    },
+    {
+      "term": "Limit",
+      "aliases": ["limits"],
+      "requires_context": true,
+      "context_keywords": ["approaches", "infinity", "continuous", "derivative", "integral", "calculus", "converges"],
+      "definition": "The value that a function or sequence approaches as the input or index approaches a specific point.",
+      "bengali_term": "সীমা (লিমিট)",
+      "bengali_definition": "কোনো চলক নির্দিষ্ট মানের দিকে অগ্রসর হলে ফাংশনের মান যে লক্ষ্যের দিকে পৌঁছায়।",
+      "hindi_term": "सीमा (लिमिट)",
+      "hindi_definition": "वह मान जिसकी ओर कोई फलन या अनुक्रम तब अग्रसर होता है जब उसका इनपुट किसी विशिष्ट बिंदु के निकट जाता है।"
+    },
+    {
+      "term": "Set",
+      "aliases": ["subset", "subsets"],
+      "requires_context": true,
+      "context_keywords": ["element", "union", "intersection", "cardinal", "empty", "venn", "subset"],
+      "definition": "A well-defined collection of distinct mathematical objects called elements.",
+      "bengali_term": "সেট",
+      "bengali_definition": "সুনির্দিষ্ট ও স্বতন্ত্র গাণিতিক বস্তুর (উপাদানের) সুসংজ্ঞায়িত সংগ্রহ।",
+      "hindi_term": "समुच्चय (Set)",
+      "hindi_definition": "सुपरिभाषित और भिन्न गणितीय वस्तुओं (अवयवों) का संग्रह।"
+    }
+  ]
+}

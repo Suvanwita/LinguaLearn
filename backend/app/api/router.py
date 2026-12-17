@@ -7,6 +7,7 @@ from app.api.routes import (
     content,
     health,
     speech,
+    terminology,
     translation,
 )
 
@@ -16,5 +17,6 @@ api_router.include_router(content.router)
 api_router.include_router(translation.router)
 api_router.include_router(adaptation.router)
 api_router.include_router(concepts.router)
+api_router.include_router(terminology.router)
 api_router.include_router(assessment.router)
 api_router.include_router(speech.router)

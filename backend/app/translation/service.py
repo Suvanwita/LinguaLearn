@@ -1,6 +1,7 @@
 import logging
 import time
 
+from app.concepts.eduterm import EduTermService
 from app.core.config import Settings
 from app.core.exceptions import ServiceUnavailableError
 from app.core.lazy_model import ModelState
@@ -32,6 +33,7 @@ class IndicTrans2TranslationService:
         *,
         engine: IndicTrans2Translator | None = None,
         mock_adapter: MockTranslationAdapter | None = None,
+        terminology_service: EduTermService | None = None,
     ) -> None:
         self._settings = settings
         shared_cache = TranslationCache(settings.translation_cache_size)
@@ -39,6 +41,7 @@ class IndicTrans2TranslationService:
         self._mock_adapter = mock_adapter or MockTranslationAdapter(
             settings, cache=shared_cache
         )
+        self._terminology = terminology_service
         self._attempted = False
 
     @property
@@ -59,6 +62,15 @@ class IndicTrans2TranslationService:
         language_mode = request.language_mode or _default_language_mode(
             target_language
         )
+
+        protected_terms: list[str] = []
+        if request.preserve_terms and self._terminology is not None:
+            protected_terms = [
+                t.term
+                for t in self._terminology.get_protected_terms(
+                    request.text, subject=request.subject
+                )
+            ]
 
         # English-only mode needs no IndicTrans2 translation pass.
         if target_language == TargetLanguage.ENGLISH:
@@ -82,6 +94,7 @@ class IndicTrans2TranslationService:
                 device=self._engine.device,
                 cache_hit=False,
                 chunks_processed=len(chunks),
+                protected_terms=protected_terms,
                 segments=segments,
                 combined_output=request.text,
                 notice=None,
@@ -185,6 +198,7 @@ class IndicTrans2TranslationService:
             device=self._engine.device,
             cache_hit=bool(cache_hits) and all(cache_hits),
             chunks_processed=len(source_chunks),
+            protected_terms=protected_terms,
             segments=segments,
             combined_output=translated_text,
             notice=notice,

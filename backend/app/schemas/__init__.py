@@ -28,6 +28,11 @@ from app.schemas.health import (
     ReadinessResponse,
 )
 from app.schemas.speech import SpeechSynthesizeRequest, SpeechSynthesizeResponse
+from app.schemas.terminology import (
+    ExtractedTerm,
+    TermExtractRequest,
+    TermExtractResponse,
+)
 from app.schemas.translation import (
     TranslatedSegment,
     TranslateRequest,
@@ -50,6 +55,7 @@ __all__ = [
     "ExecutionMode",
     "ExplainRequest",
     "ExplainResponse",
+    "ExtractedTerm",
     "HealthResponse",
     "ModelRegistryStatus",
     "QuizQuestion",
@@ -58,6 +64,8 @@ __all__ = [
     "SpeechSynthesizeRequest",
     "SpeechSynthesizeResponse",
     "TargetLanguage",
+    "TermExtractRequest",
+    "TermExtractResponse",
     "TranslateRequest",
     "TranslateResponse",
     "TranslatedSegment",

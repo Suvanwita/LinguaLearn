@@ -1,0 +1,160 @@
+{
+  "subject": "computer_science",
+  "display_name": "Computer Science",
+  "context_keywords": [
+    "algorithm",
+    "data",
+    "database",
+    "table",
+    "schema",
+    "query",
+    "sql",
+    "memory",
+    "cpu",
+    "process",
+    "thread",
+    "complexity",
+    "array",
+    "pointer",
+    "compiler",
+    "network",
+    "relational",
+    "software",
+    "program",
+    "code"
+  ],
+  "terms": [
+    {
+      "term": "Normalization",
+      "aliases": ["database normalization", "normal form", "normal forms"],
+      "requires_context": false,
+      "context_keywords": ["database", "relational", "redundancy", "table", "schema", "dependency"],
+      "definition": "The process of organizing relational database tables to minimize data redundancy and eliminate update anomalies.",
+      "bengali_term": "নরমালাইজেশন",
+      "bengali_definition": "রিলেশনাল ডেটাবেসের টেবিলগুলোকে সুশৃঙ্খলভাবে সাজানোর প্রক্রিয়া, যা তথ্যের পুনরাবৃত্তি (redundancy) কমায় এবং ডেটার সামঞ্জস্য বজায় রাখে।",
+      "hindi_term": "नॉर्मलाइज़ेशन",
+      "hindi_definition": "रिलेशनल डेटाबेस की तालिकाओं को इस प्रकार व्यवस्थित करने की प्रक्रिया जिससे डेटा का दोहराव कम हो और विसंगतियाँ दूर हों।"
+    },
+    {
+      "term": "Redundancy",
+      "aliases": ["data redundancy"],
+      "requires_context": true,
+      "context_keywords": ["normalization", "database", "relational", "data", "table", "storage", "schema", "replication"],
+      "definition": "Unnecessary duplication of the same data across multiple rows or tables in a database or storage system.",
+      "bengali_term": "রিডানড্যান্সি (পুনরাবৃত্তি)",
+      "bengali_definition": "ডেটাবেস বা স্টোরেজ সিস্টেমে একই তথ্যের অপ্রয়োজনীয় পুনরাবৃত্তি বা একাধিক স্থানে সংরক্ষণ।",
+      "hindi_term": "रिडंडेंसी (दोहराव)",
+      "hindi_definition": "डेटाबेस या स्टोरेज सिस्टम में एक ही डेटा का अनावश्यक रूप से बार-बार संग्रहीत होना।"
+    },
+    {
+      "term": "Relational database",
+      "aliases": ["relational databases", "rdbms"],
+      "requires_context": false,
+      "context_keywords": ["table", "sql", "schema", "primary key", "foreign key", "normalization"],
+      "definition": "A database structured to recognize relations among stored items of information organized into tables of rows and columns.",
+      "bengali_term": "রিলেশনাল ডেটাবেস",
+      "bengali_definition": "একটি ডেটাবেস ব্যবস্থা যেখানে তথ্য সারি ও কলামযুক্ত টেবিলে সংরক্ষিত থাকে এবং টেবিলগুলোর মধ্যে সম্পর্ক নির্ধারণ করা হয়।",
+      "hindi_term": "रिलेशनल डेटाबेस",
+      "hindi_definition": "एक डेटाबेस प्रणाली जो डेटा को पंक्तियों और स्तंभों वाली तालिकाओं में संग्रहीत करती है और उनके बीच संबंध स्थापित करती है।"
+    },
+    {
+      "term": "Primary key",
+      "aliases": ["primary keys"],
+      "requires_context": false,
+      "context_keywords": ["table", "database", "unique", "row", "relational"],
+      "definition": "A column or set of columns in a relational table that uniquely identifies every row.",
+      "bengali_term": "প্রাইমারি কী",
+      "bengali_definition": "রিলেশনাল টেবিলের এমন একটি কলাম বা কলামসমষ্টি যা প্রতিটি সারিকে স্বতন্ত্রভাবে শনাক্ত করে।",
+      "hindi_term": "प्राइमरी की",
+      "hindi_definition": "रिलेशनल तालिका का वह स्तंभ या स्तंभों का समूह जो प्रत्येक पंक्ति की विशिष्ट पहचान करता है।"
+    },
+    {
+      "term": "Foreign key",
+      "aliases": ["foreign keys"],
+      "requires_context": false,
+      "context_keywords": ["table", "database", "primary key", "reference", "relational"],
+      "definition": "A field in one table that references the primary key of another table to enforce referential integrity.",
+      "bengali_term": "ফরেন কী",
+      "bengali_definition": "একটি টেবিলের এমন একটি ফিল্ড যা অন্য টেবিলের প্রাইমারি কী-কে নির্দেশ করে দুটি টেবিলের মধ্যে সম্পর্ক রক্ষা করে।",
+      "hindi_term": "फॉरेन की",
+      "hindi_definition": "एक तालिका का वह फ़ील्ड जो दूसरी तालिका की प्राइमरी की को संदर्भित कर संदर्भ अखंडता बनाए रखता है।"
+    },
+    {
+      "term": "Algorithm",
+      "aliases": ["algorithms"],
+      "requires_context": false,
+      "context_keywords": ["complexity", "input", "output", "step", "computation", "search", "sort"],
+      "definition": "A finite, step-by-step procedure or set of rules for solving a computational problem.",
+      "bengali_term": "অ্যালগরিদম",
+      "bengali_definition": "কোনো গণনামূলক সমস্যা সমাধানের জন্য সুনির্দিষ্ট ও সীমিত ধাপবিশিষ্ট নির্দেশাবলি।",
+      "hindi_term": "एल्गोरिदम",
+      "hindi_definition": "किसी संगणकीय समस्या को हल करने के लिए चरणबद्ध और निश्चित नियमों का समूह।"
+    },
+    {
+      "term": "Binary search",
+      "aliases": [],
+      "requires_context": false,
+      "context_keywords": ["sorted", "array", "logarithmic", "algorithm", "search"],
+      "definition": "An efficient search algorithm that repeatedly divides a sorted search interval in half.",
+      "bengali_term": "বাইনারি সার্চ",
+      "bengali_definition": "সাজানো (sorted) তালিকা থেকে দ্রুত তথ্য খোঁজার একটি অ্যালগরিদম, যা প্রতি ধাপে খোঁজার পরিসর অর্ধেক করে ফেলে।",
+      "hindi_term": "बाइनरी सर्च",
+      "hindi_definition": "क्रमबद्ध सूची में खोजने का एक कुशल एल्गोरिदम जो हर चरण में खोज क्षेत्र को आधा कर देता है।"
+    },
+    {
+      "term": "Recursion",
+      "aliases": ["recursive function", "recursive"],
+      "requires_context": false,
+      "context_keywords": ["base case", "function", "call stack", "algorithm"],
+      "definition": "A programming technique in which a function calls itself on smaller subproblems until reaching a base case.",
+      "bengali_term": "রিকার্সন",
+      "bengali_definition": "প্রোগ্রামিংয়ের একটি কৌশল যেখানে কোনো ফাংশন মূল সমস্যার ছোট অংশ সমাধানের জন্য নিজেকেই পুনরায় কল করে।",
+      "hindi_term": "रिकर्शन",
+      "hindi_definition": "प्रोग्रामिंग की एक तकनीक जिसमें कोई फ़ंक्शन आधार स्थिति तक पहुँचने तक स्वयं को छोटे उप-समस्याओं पर कॉल करता है।"
+    },
+    {
+      "term": "Hash table",
+      "aliases": ["hash tables", "hash map", "hashmap"],
+      "requires_context": false,
+      "context_keywords": ["hash", "key", "value", "lookup", "bucket", "collision"],
+      "definition": "A data structure that maps keys to values using a hash function for fast average-case lookup.",
+      "bengali_term": "হ্যাশ টেবিল",
+      "bengali_definition": "একটি ডেটা স্ট্রাকচার যা হ্যাশ ফাংশনের মাধ্যমে কী-কে মানের সাথে যুক্ত করে দ্রুত ডেটা খোঁজার সুবিধা দেয়।",
+      "hindi_term": "हैश टेबल",
+      "hindi_definition": "एक डेटा संरचना जो त्वरित खोज के लिए हैश फ़ंक्शन का उपयोग करके कुंजियों को मानों से जोड़ती है।"
+    },
+    {
+      "term": "Time complexity",
+      "aliases": ["asymptotic complexity", "big o"],
+      "requires_context": false,
+      "context_keywords": ["algorithm", "input", "runtime", "logarithmic", "linear"],
+      "definition": "A measure of how the execution time of an algorithm grows relative to the size of its input.",
+      "bengali_term": "টাইম কমপ্লেক্সিটি",
+      "bengali_definition": "ইনপুটের আকার বৃদ্ধির সাথে কোনো অ্যালগরিদম চালাতে কতটা সময় লাগে তার গাণিতিক পরিমাপ।",
+      "hindi_term": "टाइम कॉम्प्लेक्सिटी",
+      "hindi_definition": "इनपुट के आकार के साथ किसी एल्गोरिदम के निष्पादन समय की वृद्धि का माप।"
+    },
+    {
+      "term": "Deadlock",
+      "aliases": ["deadlocks"],
+      "requires_context": false,
+      "context_keywords": ["process", "thread", "lock", "resource", "operating system"],
+      "definition": "A state in concurrent computing where two or more processes wait indefinitely for resources held by each other.",
+      "bengali_term": "ডেডলক",
+      "bengali_definition": "কনকারেন্ট কম্পিউটিংয়ে এমন একটি অচল অবস্থা যেখানে একাধিক প্রসেস একে অপরের দখলে থাকা রিসোর্সের জন্য অনির্দিষ্টকাল অপেক্ষা করে।",
+      "hindi_term": "डेडलॉक",
+      "hindi_definition": "समवर्ती कंप्यूटिंग की वह स्थिति जहाँ दो या अधिक प्रक्रियाएँ एक-दूसरे के पास मौजूद संसाधनों की अनंत प्रतीक्षा करती हैं।"
+    },
+    {
+      "term": "Graph",
+      "aliases": ["directed graph", "knowledge graph"],
+      "requires_context": true,
+      "context_keywords": ["vertex", "vertices", "edge", "edges", "node", "nodes", "traversal", "bfs", "dfs"],
+      "definition": "A non-linear data structure consisting of vertices (nodes) connected by edges.",
+      "bengali_term": "গ্রাফ",
+      "bengali_definition": "একটি নন-লিনিয়ার ডেটা স্ট্রাকচার যা নোড (vertex) এবং তাদের সংযোগকারী এজ (edge) নিয়ে গঠিত।",
+      "hindi_term": "ग्राफ़",
+      "hindi_definition": "एक गैर-रेखीय डेटा संरचना जो शीर्षों (नोड्स) और उन्हें जोड़ने वाले किनारों (एज) से बनी होती है।"
+    }
+  ]
+}

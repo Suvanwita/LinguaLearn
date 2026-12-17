@@ -1,0 +1,158 @@
+{
+  "subject": "physics",
+  "display_name": "Physics",
+  "context_keywords": [
+    "force",
+    "mass",
+    "energy",
+    "velocity",
+    "acceleration",
+    "momentum",
+    "newton",
+    "thermodynamics",
+    "entropy",
+    "electric",
+    "magnetic",
+    "wavelength",
+    "quantum",
+    "gravity",
+    "particle",
+    "circuit",
+    "voltage",
+    "current"
+  ],
+  "terms": [
+    {
+      "term": "Kinetic energy",
+      "aliases": [],
+      "requires_context": false,
+      "context_keywords": ["mass", "velocity", "motion", "work", "joule"],
+      "definition": "The energy possessed by an object due to its motion, equal to half its mass times velocity squared.",
+      "bengali_term": "গতিশক্তি",
+      "bengali_definition": "কোনো বস্তুর গতির কারণে অর্জিত শক্তি, যা বস্তুর ভর ও বেগের বর্গের গুণফলের অর্ধেকের সমান।",
+      "hindi_term": "गतिज ऊर्जा",
+      "hindi_definition": "किसी वस्तु की गति के कारण उसमें निहित ऊर्जा, जो द्रव्यमान और वेग के वर्ग के गुणनफल की आधी होती है।"
+    },
+    {
+      "term": "Potential energy",
+      "aliases": ["gravitational potential energy"],
+      "requires_context": false,
+      "context_keywords": ["height", "gravity", "position", "conservative", "work"],
+      "definition": "Energy stored in an object or system due to its position, configuration, or force field.",
+      "bengali_term": "স্থিতিশক্তি",
+      "bengali_definition": "অবস্থান বা আকৃতির পরিবর্তনের কারণে কোনো বস্তুর মধ্যে সঞ্চিত শক্তি।",
+      "hindi_term": "स्थितिज ऊर्जा",
+      "hindi_definition": "किसी वस्तु या तंत्र की स्थिति या विन्यास के कारण उसमें संचित ऊर्जा।"
+    },
+    {
+      "term": "Momentum",
+      "aliases": ["linear momentum", "angular momentum"],
+      "requires_context": false,
+      "context_keywords": ["mass", "velocity", "collision", "conservation", "impulse", "force"],
+      "definition": "The product of an object's mass and velocity, representing its quantity of motion.",
+      "bengali_term": "ভরবেগ",
+      "bengali_definition": "কোনো বস্তুর ভর এবং বেগের গুণফল, যা বস্তুটির গতির পরিমাণ নির্দেশ করে।",
+      "hindi_term": "संवेग",
+      "hindi_definition": "किसी वस्तु के द्रव्यमान और वेग का गुणनफल, जो उसकी गति की मात्रा दर्शाता है।"
+    },
+    {
+      "term": "Acceleration",
+      "aliases": [],
+      "requires_context": false,
+      "context_keywords": ["velocity", "force", "mass", "time", "newton"],
+      "definition": "The rate of change of an object's velocity with respect to time.",
+      "bengali_term": "ত্বরণ",
+      "bengali_definition": "সময়ের সাথে কোনো বস্তুর বেগের পরিবর্তনের হার।",
+      "hindi_term": "त्वरण",
+      "hindi_definition": "समय के साथ किसी वस्तु के वेग में परिवर्तन की दर।"
+    },
+    {
+      "term": "Electromagnetic induction",
+      "aliases": ["faraday's law"],
+      "requires_context": false,
+      "context_keywords": ["magnetic", "flux", "coil", "current", "voltage", "emf"],
+      "definition": "The production of an electromotive force across a conductor exposed to a changing magnetic flux.",
+      "bengali_term": "তড়িৎচুম্বকীয় আবেশ",
+      "bengali_definition": "পরিবর্তনশীল চৌম্বক ফ্লাক্সের ফলে কোনো পরিবাহীতে তড়িচ্চালক বল বা বিদ্যুৎ প্রবাহ সৃষ্টির প্রক্রিয়া।",
+      "hindi_term": "विद्युतचुंबकीय प्रेरण",
+      "hindi_definition": "परिवर्तित होते चुंबकीय फ्लक्स के कारण किसी चालक में विद्युत वाहक बल उत्पन्न होने की घटना।"
+    },
+    {
+      "term": "Thermodynamics",
+      "aliases": ["thermodynamic"],
+      "requires_context": false,
+      "context_keywords": ["heat", "temperature", "entropy", "work", "energy"],
+      "definition": "The branch of physics studying heat, work, temperature, and their relation to energy and entropy.",
+      "bengali_term": "তাপগতিবিদ্যা",
+      "bengali_definition": "পদার্থবিজ্ঞানের যে শাখায় তাপ, কাজ, তাপমাত্রা এবং শক্তির রূপান্তর নিয়ে আলোচনা করা হয়।",
+      "hindi_term": "ऊष्मागतिकी",
+      "hindi_definition": "भौतिकी की वह शाखा जो ऊष्मा, कार्य, तापमान और ऊर्जा रूपांतरण का अध्ययन करती है।"
+    },
+    {
+      "term": "Entropy",
+      "aliases": [],
+      "requires_context": false,
+      "context_keywords": ["thermodynamics", "heat", "disorder", "reversible", "temperature"],
+      "definition": "A thermodynamic quantity measuring the thermal energy per unit temperature unavailable for useful work, associated with system disorder.",
+      "bengali_term": "এনট্রপি",
+      "bengali_definition": "তাপগতিবিদ্যায় কোনো সিস্টেমের বিশৃঙ্খলা বা কাজে রূপান্তরযোগ্য নয় এমন শক্তির পরিমাপ।",
+      "hindi_term": "एन्ट्रॉपी",
+      "hindi_definition": "ऊष्मागतिकी में किसी तंत्र की अव्यवस्था या उपयोगी कार्य में अनुपलब्ध ऊर्जा का माप।"
+    },
+    {
+      "term": "Quantum mechanics",
+      "aliases": ["quantum"],
+      "requires_context": false,
+      "context_keywords": ["photon", "wavefunction", "planck", "electron", "uncertainty"],
+      "definition": "The fundamental physical theory describing matter and energy at atomic and subatomic scales.",
+      "bengali_term": "কোয়ান্টাম বলবিদ্যা",
+      "bengali_definition": "পরমাণু ও অতিপারমাণবিক স্তরে পদার্থ ও শক্তির আচরণ ব্যাখ্যাকারী পদার্থবিজ্ঞানের মৌলিক তত্ত্ব।",
+      "hindi_term": "क्वांटम यांत्रिकी",
+      "hindi_definition": "परमाणु और उप-परमाण्विक स्तर पर पदार्थ तथा ऊर्जा के व्यवहार की व्याख्या करने वाला भौतिक सिद्धांत।"
+    },
+    {
+      "term": "Refraction",
+      "aliases": ["refractive index", "snell's law"],
+      "requires_context": false,
+      "context_keywords": ["light", "wave", "medium", "lens", "angle", "prism"],
+      "definition": "The bending of a wave as it passes from one medium into another with a different propagation speed.",
+      "bengali_term": "প্রতিসরণ",
+      "bengali_definition": "আলো বা তরঙ্গ এক স্বচ্ছ মাধ্যম থেকে অন্য মাধ্যমে প্রবেশ করার সময় দিক পরিবর্তনের ঘটনা।",
+      "hindi_term": "अपवर्तन",
+      "hindi_definition": "एक माध्यम से दूसरे माध्यम में प्रवेश करने पर प्रकाश या तरंग की दिशा में होने वाला विचलन।"
+    },
+    {
+      "term": "Ohm's law",
+      "aliases": ["ohms law"],
+      "requires_context": false,
+      "context_keywords": ["voltage", "current", "resistance", "circuit"],
+      "definition": "The empirical law stating that electric current through a conductor is proportional to voltage across it at constant temperature.",
+      "bengali_term": "ওহমের সূত্র",
+      "bengali_definition": "স্থির তাপমাত্রায় কোনো পরিবাহীর মধ্য দিয়ে প্রবাহিত তড়িৎ প্রবাহ তার দুই প্রান্তের বিভব পার্থক্যের সমানুপাতিক।",
+      "hindi_term": "ओम का नियम",
+      "hindi_definition": "स्थिर तापमान पर किसी चालक से प्रवाहित धारा उसके सिरों के बीच विभवांतर के समानुपाती होती है।"
+    },
+    {
+      "term": "Field",
+      "aliases": ["electric field", "magnetic field", "gravitational field"],
+      "requires_context": true,
+      "context_keywords": ["charge", "force", "magnetic", "electric", "gravitational", "flux", "potential", "tesla"],
+      "definition": "A physical quantity defined at every point in space and time that mediates forces on particles.",
+      "bengali_term": "ক্ষেত্র (ফিল্ড)",
+      "bengali_definition": "স্থানের প্রতিটি বিন্দুতে সংজ্ঞায়িত একটি ভৌত রাশি, যা তড়িৎ, চৌম্বক বা মহাকর্ষীয় বলের প্রভাব সৃষ্টি করে।",
+      "hindi_term": "क्षेत्र (फ़ील्ड)",
+      "hindi_definition": "अंतरिक्ष के प्रत्येक बिंदु पर परिभाषित एक भौतिक राशि जो कणों पर बल आरोपित करती है।"
+    },
+    {
+      "term": "Power",
+      "aliases": ["electrical power", "mechanical power"],
+      "requires_context": true,
+      "context_keywords": ["watt", "work", "energy", "time", "voltage", "current", "joule"],
+      "definition": "The rate at which work is performed or energy is transferred per unit time.",
+      "bengali_term": "ক্ষমতা",
+      "bengali_definition": "একক সময়ে কৃত কাজ বা শক্তি রূপান্তরের হার।",
+      "hindi_term": "शक्ति (Power)",
+      "hindi_definition": "प्रति इकाई समय में किए गए कार्य या ऊर्जा स्थानांतरण की दर।"
+    }
+  ]
+}

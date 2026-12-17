@@ -122,6 +122,7 @@ class TranslateResponse(BaseModel):
     device: str
     cache_hit: bool = False
     chunks_processed: int = 1
+    protected_terms: list[str] = Field(default_factory=list)
     segments: list[TranslatedSegment]
     combined_output: str
     notice: str | None = None
