@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# SQLite & local data
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Node / Chrome Extension
+node_modules/
+extension/dist/
+extension/.vite/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ML model caches
+models/
+.cache/
+huggingface/
+
+# OS & IDEs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

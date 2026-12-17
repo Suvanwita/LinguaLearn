@@ -1,0 +1,10 @@
+# Core runtime dependencies for the runnable LinguaLearn API foundation.
+# For upcoming NLP/ML modules (Transformers, spaCy, Sentence Transformers,
+# Scikit-learn, IndicTrans2, NetworkX), see requirements-ml.txt.
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+python-dotenv==1.0.1
+httpx==0.28.1
+pytest==8.3.4
