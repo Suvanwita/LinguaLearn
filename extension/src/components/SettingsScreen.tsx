@@ -9,6 +9,8 @@ import type { DifficultyLevel, LearningLanguage } from "../types/api";
 import type { ThemeMode } from "../types/learning";
 import {
   LANGUAGE_MODE_OPTIONS,
+  MAX_SELECTION_LENGTH_CAP,
+  MIN_SELECTION_LENGTH,
   SUBJECT_OPTIONS,
   type LearningHistoryEntry,
   type PreferredLanguageMode,
@@ -221,6 +223,38 @@ export function SettingsScreen({
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="selection-limit-range"
+              className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            >
+              Max Selection Length
+            </label>
+            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
+              {preferences.maxSelectionLength.toLocaleString()} chars
+            </span>
+          </div>
+          <input
+            id="selection-limit-range"
+            type="range"
+            min={MIN_SELECTION_LENGTH}
+            max={MAX_SELECTION_LENGTH_CAP}
+            step={500}
+            value={preferences.maxSelectionLength}
+            onChange={(event) =>
+              void onUpdate({
+                maxSelectionLength: Number(event.target.value),
+              })
+            }
+            className="mt-2 w-full accent-indigo-600"
+          />
+          <div className="mt-1 flex justify-between text-[10px] text-slate-400">
+            <span>{MIN_SELECTION_LENGTH} chars</span>
+            <span>{MAX_SELECTION_LENGTH_CAP.toLocaleString()} chars</span>
           </div>
         </div>
 

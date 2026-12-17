@@ -10,6 +10,22 @@ export interface ExtractedPageContent {
   sourceType: SourceType;
   pageTitle: string;
   sourceUrl: string;
+  containsCode?: boolean;
+  containsMath?: boolean;
+  truncated?: boolean;
+  originalLength?: number;
+}
+
+export interface SelectionPayload {
+  text: string;
+  sourceType: "selection";
+  pageTitle: string;
+  sourceUrl: string;
+  containsCode: boolean;
+  containsMath: boolean;
+  truncated: boolean;
+  originalLength: number;
+  capturedAt: string;
 }
 
 export interface PingMessage {
@@ -18,6 +34,34 @@ export interface PingMessage {
 
 export interface ExtractPageContentMessage {
   type: "EXTRACT_PAGE_CONTENT";
+  payload?: {
+    maxLength?: number;
+  };
+}
+
+export interface ExtractSelectedTextMessage {
+  type: "EXTRACT_SELECTED_TEXT";
+  payload?: {
+    maxLength?: number;
+  };
+}
+
+export interface UnderstandSelectionMessage {
+  type: "UNDERSTAND_SELECTION";
+  payload: SelectionPayload;
+}
+
+export interface SelectionExtractedMessage {
+  type: "SELECTION_EXTRACTED";
+  payload: SelectionPayload;
+}
+
+export interface GetPendingSelectionMessage {
+  type: "GET_PENDING_SELECTION";
+}
+
+export interface ClearPendingSelectionMessage {
+  type: "CLEAR_PENDING_SELECTION";
 }
 
 export interface GetPreferencesMessage {
@@ -46,6 +90,8 @@ export interface StartLearningSessionMessage {
     sourceType?: SourceType;
     pageTitle?: string;
     sourceUrl?: string;
+    containsCode?: boolean;
+    containsMath?: boolean;
     language: LearningLanguage;
     languageMode?: PreferredLanguageMode;
     difficultyLevel: DifficultyLevel;
@@ -71,6 +117,11 @@ export interface SessionUpdatedMessage {
 export type ExtensionMessage =
   | PingMessage
   | ExtractPageContentMessage
+  | ExtractSelectedTextMessage
+  | UnderstandSelectionMessage
+  | SelectionExtractedMessage
+  | GetPendingSelectionMessage
+  | ClearPendingSelectionMessage
   | GetPreferencesMessage
   | UpdatePreferencesMessage
   | ResetPreferencesMessage

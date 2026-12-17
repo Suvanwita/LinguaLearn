@@ -8,11 +8,18 @@ import {
   saveActiveSessionMetadata,
   savePreferences,
 } from "../services/storage";
+import {
+  sanitizeExtractedText,
+  sanitizeHttpUrl,
+  sanitizePageTitle,
+  validateSelectionPayload,
+} from "../services/textSanitizer";
 import type {
   ExtensionMessage,
   ExtractedPageContent,
   MessageResult,
   PingPayload,
+  SelectionPayload,
   StartLearningSessionMessage,
 } from "../types/messages";
 import type {
@@ -21,11 +28,27 @@ import type {
   UserPreferences,
 } from "../types/storage";
 
+const CONTEXT_MENU_ID = "understand-with-lingualearn";
 const DEFAULT_SAMPLE_TEXT =
   "Photosynthesis is the process by which green plants convert light energy into chemical energy using chlorophyll.";
 
+// Kept purely in service-worker memory (never written raw to chrome.storage.local).
+let pendingSelection: SelectionPayload | null = null;
+
+function registerContextMenus(): void {
+  if (!chrome.contextMenus) return;
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({
+      id: CONTEXT_MENU_ID,
+      title: "Understand with LinguaLearn",
+      contexts: ["selection"],
+    });
+  });
+}
+
 chrome.runtime.onInstalled.addListener(() => {
   void initializePreferences();
+  registerContextMenus();
   if (chrome.sidePanel?.setPanelBehavior) {
     void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
   }
@@ -35,18 +58,36 @@ chrome.runtime.onStartup.addListener(() => {
   void initializePreferences();
 });
 
+chrome.contextMenus?.onClicked.addListener((info, tab) => {
+  if (info.menuItemId !== CONTEXT_MENU_ID) return;
+
+  if (tab?.windowId !== undefined && chrome.sidePanel?.open) {
+    void chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {
+      // Side panel may already be open or blocked on unsupported windows.
+    });
+  }
+
+  void handleContextMenuSelection(info, tab);
+});
+
 chrome.runtime.onMessage.addListener(
   (
     message: ExtensionMessage,
-    _sender,
+    sender,
     sendResponse: (response: MessageResult<unknown>) => void,
   ) => {
-    void handleRuntimeMessage(message)
+    if (sender.id && sender.id !== chrome.runtime.id) {
+      sendResponse({ ok: false, error: "Untrusted message sender." });
+      return false;
+    }
+
+    void handleRuntimeMessage(message, sender)
       .then(sendResponse)
       .catch((err: unknown) => {
         sendResponse({
           ok: false,
-          error: err instanceof Error ? err.message : "Unhandled background error.",
+          error:
+            err instanceof Error ? err.message : "Unhandled background error.",
         });
       });
 
@@ -54,9 +95,61 @@ chrome.runtime.onMessage.addListener(
   },
 );
 
+async function handleContextMenuSelection(
+  info: chrome.contextMenus.OnClickData,
+  tab?: chrome.tabs.Tab,
+): Promise<void> {
+  const prefs = await getPreferences();
+  let selectionPayload: SelectionPayload | null = null;
+
+  if (tab?.id !== undefined) {
+    try {
+      const response = (await chrome.tabs.sendMessage(tab.id, {
+        type: "EXTRACT_SELECTED_TEXT",
+        payload: { maxLength: prefs.maxSelectionLength },
+      } satisfies ExtensionMessage)) as SelectionPayload | null | undefined;
+
+      if (response) {
+        const validated = validateSelectionPayload(
+          response,
+          prefs.maxSelectionLength,
+        );
+        if (validated.valid) {
+          selectionPayload = validated.payload;
+        }
+      }
+    } catch {
+      // Fall back to info.selectionText below if content script is unavailable.
+    }
+  }
+
+  if (!selectionPayload && info.selectionText) {
+    const validated = validateSelectionPayload(
+      {
+        text: info.selectionText,
+        pageTitle: tab?.title ?? "",
+        sourceUrl: info.pageUrl ?? tab?.url ?? "",
+      },
+      prefs.maxSelectionLength,
+    );
+    if (validated.valid) {
+      selectionPayload = validated.payload;
+    }
+  }
+
+  if (!selectionPayload) return;
+
+  await dispatchSelectionToSidePanel(selectionPayload, prefs);
+}
+
 async function handleRuntimeMessage(
   message: ExtensionMessage,
+  sender: chrome.runtime.MessageSender,
 ): Promise<MessageResult<unknown>> {
+  if (!message || typeof message !== "object" || typeof message.type !== "string") {
+    return { ok: false, error: "Invalid runtime message envelope." };
+  }
+
   switch (message.type) {
     case "PING": {
       const payload: PingPayload = {
@@ -89,6 +182,40 @@ async function handleRuntimeMessage(
       return { ok: true, data: session };
     }
 
+    case "GET_PENDING_SELECTION": {
+      return { ok: true, data: pendingSelection };
+    }
+
+    case "CLEAR_PENDING_SELECTION": {
+      pendingSelection = null;
+      return { ok: true, data: { cleared: true } };
+    }
+
+    case "UNDERSTAND_SELECTION": {
+      const prefs = await getPreferences();
+      const validated = validateSelectionPayload(
+        message.payload,
+        prefs.maxSelectionLength,
+      );
+      if (!validated.valid) {
+        return { ok: false, error: validated.error };
+      }
+
+      if (sender.tab?.windowId !== undefined && chrome.sidePanel?.open) {
+        try {
+          await chrome.sidePanel.open({ windowId: sender.tab.windowId });
+        } catch {
+          // Side panel may require explicit toolbar/context menu gesture on some Chrome builds.
+        }
+      }
+
+      const session = await dispatchSelectionToSidePanel(
+        validated.payload,
+        prefs,
+      );
+      return { ok: true, data: session };
+    }
+
     case "OPEN_SIDE_PANEL": {
       if (!chrome.sidePanel?.open) {
         return { ok: false, error: "Side panel API is unavailable." };
@@ -111,6 +238,26 @@ async function handleRuntimeMessage(
   }
 }
 
+async function dispatchSelectionToSidePanel(
+  selection: SelectionPayload,
+  prefs: UserPreferences,
+): Promise<LearningSession> {
+  pendingSelection = selection;
+  broadcastMessage({ type: "SELECTION_EXTRACTED", payload: selection });
+
+  return startLearningSession({
+    text: selection.text,
+    sourceType: "selection",
+    pageTitle: selection.pageTitle,
+    sourceUrl: selection.sourceUrl,
+    containsCode: selection.containsCode,
+    containsMath: selection.containsMath,
+    language: prefs.language,
+    languageMode: prefs.languageMode,
+    difficultyLevel: prefs.difficultyLevel,
+  });
+}
+
 async function startLearningSession(
   payload: StartLearningSessionMessage["payload"],
 ): Promise<LearningSession> {
@@ -120,38 +267,42 @@ async function startLearningSession(
     difficultyLevel: payload.difficultyLevel,
   });
 
-  let text = payload.text?.trim() ?? "";
+  let rawText = typeof payload.text === "string" ? payload.text : "";
   let sourceType = payload.sourceType ?? "webpage";
-  let pageTitle = payload.pageTitle ?? "";
-  let sourceUrl = payload.sourceUrl ?? "";
+  let pageTitle = sanitizePageTitle(payload.pageTitle);
+  let sourceUrl = sanitizeHttpUrl(payload.sourceUrl);
 
-  if (!text && payload.tabId !== undefined) {
+  if (!rawText.trim() && payload.tabId !== undefined) {
     try {
       const extracted = (await chrome.tabs.sendMessage(payload.tabId, {
         type: "EXTRACT_PAGE_CONTENT",
+        payload: { maxLength: prefs.maxSelectionLength },
       } satisfies ExtensionMessage)) as ExtractedPageContent | undefined;
 
       if (extracted?.text) {
-        text = extracted.text;
+        rawText = extracted.text;
         sourceType = extracted.sourceType;
-        pageTitle = extracted.pageTitle;
-        sourceUrl = extracted.sourceUrl;
+        pageTitle = sanitizePageTitle(extracted.pageTitle);
+        sourceUrl = sanitizeHttpUrl(extracted.sourceUrl);
       }
     } catch {
       // Fallback below when content script cannot access restricted/unrefreshed pages.
     }
   }
 
-  if (!text) {
-    text = DEFAULT_SAMPLE_TEXT;
+  const sanitized = sanitizeExtractedText(
+    rawText.trim() ? rawText : DEFAULT_SAMPLE_TEXT,
+    prefs.maxSelectionLength,
+  );
+  if (!rawText.trim()) {
     pageTitle = pageTitle || "Sample Lesson: Photosynthesis";
   }
 
-  const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const wordCount = sanitized.text ? sanitized.text.split(/\s+/).length : 0;
 
   const session: LearningSession = {
     id: crypto.randomUUID(),
-    text,
+    text: sanitized.text,
     sourceType,
     pageTitle,
     sourceUrl,
@@ -174,7 +325,7 @@ async function startLearningSession(
 
   try {
     const result = await runLearningPipeline({
-      text,
+      text: sanitized.text,
       language: prefs.language,
       difficultyLevel: prefs.difficultyLevel,
     });
@@ -205,7 +356,9 @@ async function startLearningSession(
       ...session,
       status: "error",
       errorMessage:
-        err instanceof Error ? err.message : "Failed to connect to LinguaLearn API.",
+        err instanceof Error
+          ? err.message
+          : "Failed to connect to LinguaLearn API.",
       updatedAt: new Date().toISOString(),
     };
     await saveActiveSessionMetadata(failed);

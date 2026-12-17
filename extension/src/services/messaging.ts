@@ -1,8 +1,15 @@
+import {
+  detectCodeAndMath,
+  sanitizeExtractedText,
+  sanitizeHttpUrl,
+  sanitizePageTitle,
+} from "./textSanitizer";
 import type {
   ExtensionMessage,
   ExtractedPageContent,
   MessageResult,
 } from "../types/messages";
+import { DEFAULT_MAX_SELECTION_LENGTH } from "../types/storage";
 
 export function isExtensionContext(): boolean {
   return typeof chrome !== "undefined" && Boolean(chrome.runtime?.id);
@@ -44,20 +51,48 @@ export async function getActiveTab(): Promise<chrome.tabs.Tab | null> {
 
 export async function extractFromTab(
   tabId: number,
+  maxLength: number = DEFAULT_MAX_SELECTION_LENGTH,
 ): Promise<MessageResult<ExtractedPageContent>> {
   if (typeof chrome === "undefined" || !chrome.tabs?.sendMessage) {
     return { ok: false, error: "Chrome tabs API unavailable." };
   }
 
   try {
-    const result = (await chrome.tabs.sendMessage(tabId, {
+    const raw = (await chrome.tabs.sendMessage(tabId, {
       type: "EXTRACT_PAGE_CONTENT",
+      payload: { maxLength },
     } satisfies ExtensionMessage)) as ExtractedPageContent | undefined;
 
-    if (!result?.text) {
+    if (!raw || typeof raw.text !== "string") {
       return { ok: false, error: "No readable educational text found on this tab." };
     }
-    return { ok: true, data: result };
+
+    const sanitized = sanitizeExtractedText(raw.text, maxLength);
+    if (!sanitized.text) {
+      return { ok: false, error: "Selected text was empty after sanitization." };
+    }
+
+    const detected = detectCodeAndMath(sanitized.text);
+    const sourceType =
+      raw.sourceType === "selection" ||
+      raw.sourceType === "pdf" ||
+      raw.sourceType === "webpage"
+        ? raw.sourceType
+        : "webpage";
+
+    return {
+      ok: true,
+      data: {
+        text: sanitized.text,
+        sourceType,
+        pageTitle: sanitizePageTitle(raw.pageTitle),
+        sourceUrl: sanitizeHttpUrl(raw.sourceUrl),
+        containsCode: Boolean(raw.containsCode) || detected.containsCode,
+        containsMath: Boolean(raw.containsMath) || detected.containsMath,
+        truncated: Boolean(raw.truncated) || sanitized.truncated,
+        originalLength: raw.originalLength ?? sanitized.originalLength,
+      },
+    };
   } catch {
     return {
       ok: false,

@@ -6,15 +6,21 @@ import {
   extractFromTab,
   getActiveTab,
   isExtensionContext,
+  sendRuntimeMessage,
 } from "../services/messaging";
 import { deriveDefaultModeForLanguage } from "../services/preferencesValidation";
+import {
+  detectCodeAndMath,
+  sanitizeExtractedText,
+  validateSelectionPayload,
+} from "../services/textSanitizer";
 import type {
   DifficultyLevel,
   LearningLanguage,
   SourceType,
 } from "../types/api";
 import type { MockLessonBundle, WorkspaceTabId } from "../types/learning";
-import type { ExtensionMessage } from "../types/messages";
+import type { ExtensionMessage, SelectionPayload } from "../types/messages";
 
 export type WorkspaceViewState = "ready" | "loading" | "error" | "empty";
 
@@ -38,10 +44,38 @@ export function useLessonWorkspace() {
   const [studyText, setStudyText] = useState<string>(
     () => getMockLessonBundle("bn", "beginner").originalText,
   );
+  const [containsCode, setContainsCode] = useState(false);
+  const [containsMath, setContainsMath] = useState(false);
+  const [truncated, setTruncated] = useState(false);
   const [viewState, setViewState] = useState<WorkspaceViewState>("ready");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
   const [checkingHealth, setCheckingHealth] = useState(false);
+
+  const applySelectionPayload = useCallback(
+    (rawPayload: SelectionPayload) => {
+      const validated = validateSelectionPayload(
+        rawPayload,
+        preferences.maxSelectionLength,
+      );
+      if (!validated.valid) {
+        setErrorMessage(validated.error);
+        setViewState("error");
+        return;
+      }
+
+      const next = validated.payload;
+      setStudyText(next.text);
+      setSourceType("selection");
+      setLessonTitle(next.pageTitle || "Selected Webpage Passage");
+      setContainsCode(next.containsCode);
+      setContainsMath(next.containsMath);
+      setTruncated(next.truncated);
+      setErrorMessage(null);
+      setViewState("ready");
+    },
+    [preferences.maxSelectionLength],
+  );
 
   const checkBackend = useCallback(async () => {
     setCheckingHealth(true);
@@ -58,11 +92,39 @@ export function useLessonWorkspace() {
   useEffect(() => {
     void checkBackend();
 
+    if (isExtensionContext()) {
+      void sendRuntimeMessage<SelectionPayload | null>({
+        type: "GET_PENDING_SELECTION",
+      }).then((res) => {
+        if (res.ok && res.data) {
+          applySelectionPayload(res.data);
+          void sendRuntimeMessage({ type: "CLEAR_PENDING_SELECTION" });
+        }
+      });
+    }
+
     const handleMessage = (message: ExtensionMessage) => {
+      if (message.type === "SELECTION_EXTRACTED") {
+        applySelectionPayload(message.payload);
+        if (isExtensionContext()) {
+          void sendRuntimeMessage({ type: "CLEAR_PENDING_SELECTION" });
+        }
+        return;
+      }
+
       if (message.type === "SESSION_UPDATED") {
-        setStudyText(message.payload.text);
+        const sanitized = sanitizeExtractedText(
+          message.payload.text,
+          preferences.maxSelectionLength,
+        );
+        const detected = detectCodeAndMath(sanitized.text);
+        setStudyText(sanitized.text);
         setLessonTitle(message.payload.pageTitle || "Captured Study Passage");
         setSourceType(message.payload.sourceType);
+        setContainsCode(detected.containsCode);
+        setContainsMath(detected.containsMath);
+        setTruncated(sanitized.truncated);
+        setErrorMessage(null);
         setViewState("ready");
       }
     };
@@ -76,7 +138,7 @@ export function useLessonWorkspace() {
         chrome.runtime.onMessage.removeListener(handleMessage);
       }
     };
-  }, [checkBackend]);
+  }, [applySelectionPayload, checkBackend, preferences.maxSelectionLength]);
 
   const updateLanguage = useCallback(
     async (next: LearningLanguage) => {
@@ -96,14 +158,30 @@ export function useLessonWorkspace() {
     [updatePreferences],
   );
 
-  const updateStudyText = useCallback((nextText: string) => {
-    setStudyText(nextText);
-    if (!nextText.trim()) {
-      setViewState("empty");
-      return;
-    }
-    setViewState((prev) => (prev === "empty" ? "ready" : prev));
-  }, []);
+  const updateStudyText = useCallback(
+    (nextText: string) => {
+      if (!nextText.trim()) {
+        setStudyText("");
+        setContainsCode(false);
+        setContainsMath(false);
+        setTruncated(false);
+        setViewState("empty");
+        return;
+      }
+
+      const sanitized = sanitizeExtractedText(
+        nextText,
+        preferences.maxSelectionLength,
+      );
+      const detected = detectCodeAndMath(sanitized.text);
+      setStudyText(sanitized.text);
+      setContainsCode(detected.containsCode);
+      setContainsMath(detected.containsMath);
+      setTruncated(sanitized.truncated);
+      setViewState((prev) => (prev === "empty" ? "ready" : prev));
+    },
+    [preferences.maxSelectionLength],
+  );
 
   const loadSampleLesson = useCallback(() => {
     const sample = getMockLessonBundle(
@@ -113,6 +191,9 @@ export function useLessonWorkspace() {
     setStudyText(sample.originalText);
     setLessonTitle(sample.title);
     setSourceType(sample.sourceType);
+    setContainsCode(false);
+    setContainsMath(false);
+    setTruncated(false);
     setErrorMessage(null);
     setViewState("ready");
   }, [preferences.difficultyLevel, preferences.language]);
@@ -122,14 +203,17 @@ export function useLessonWorkspace() {
     const tab = await getActiveTab();
     if (!tab?.id) {
       setErrorMessage(
-        "Active tab capture is only available inside Chrome. Edit or load the sample lesson below.",
+        "Active tab capture is only available inside Chrome. Highlight text on a webpage or edit below.",
       );
       setViewState("error");
       return;
     }
 
     setViewState("loading");
-    const extracted = await extractFromTab(tab.id);
+    const extracted = await extractFromTab(
+      tab.id,
+      preferences.maxSelectionLength,
+    );
     if (!extracted.ok || !extracted.data) {
       setErrorMessage(
         extracted.error ?? "Unable to extract text from the active tab.",
@@ -141,8 +225,11 @@ export function useLessonWorkspace() {
     setStudyText(extracted.data.text);
     setLessonTitle(extracted.data.pageTitle || "Captured Page");
     setSourceType(extracted.data.sourceType);
+    setContainsCode(Boolean(extracted.data.containsCode));
+    setContainsMath(Boolean(extracted.data.containsMath));
+    setTruncated(Boolean(extracted.data.truncated));
     setViewState("ready");
-  }, []);
+  }, [preferences.maxSelectionLength]);
 
   const refreshLesson = useCallback(() => {
     if (!studyText.trim()) {
@@ -153,7 +240,7 @@ export function useLessonWorkspace() {
     setViewState("loading");
     window.setTimeout(() => {
       setViewState("ready");
-    }, 350);
+    }, 300);
   }, [studyText]);
 
   const speakPassage = useCallback(() => {
@@ -191,6 +278,9 @@ export function useLessonWorkspace() {
     sourceType,
     lessonTitle,
     studyText,
+    containsCode,
+    containsMath,
+    truncated,
     viewState,
     errorMessage,
     apiOnline,

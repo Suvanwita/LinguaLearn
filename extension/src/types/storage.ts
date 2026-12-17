@@ -32,6 +32,7 @@ export interface UserPreferences {
   difficultyLevel: DifficultyLevel;
   preferredSubjects: SubjectId[];
   learningHistoryEnabled: boolean;
+  maxSelectionLength: number;
   theme: ThemeMode;
   updatedAt: string;
 }
@@ -140,12 +141,17 @@ export const LANGUAGE_MODE_OPTIONS: {
   },
 ];
 
+export const MIN_SELECTION_LENGTH = 500;
+export const MAX_SELECTION_LENGTH_CAP = 15000;
+export const DEFAULT_MAX_SELECTION_LENGTH = 4000;
+
 export const DEFAULT_PREFERENCES: UserPreferences = {
   language: "bn",
   languageMode: "bengali_english",
   difficultyLevel: "beginner",
   preferredSubjects: ["biology", "computer_science"],
   learningHistoryEnabled: false,
+  maxSelectionLength: DEFAULT_MAX_SELECTION_LENGTH,
   theme: "light",
   updatedAt: "1970-01-01T00:00:00.000Z",
 };

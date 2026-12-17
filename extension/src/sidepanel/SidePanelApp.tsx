@@ -30,6 +30,9 @@ export default function SidePanelApp() {
     sourceType,
     lessonTitle,
     studyText,
+    containsCode,
+    containsMath,
+    truncated,
     viewState,
     errorMessage,
     apiOnline,
@@ -107,6 +110,11 @@ export default function SidePanelApp() {
               title={lessonTitle}
               text={studyText}
               sourceType={sourceType}
+              containsCode={containsCode}
+              containsMath={containsMath}
+              truncated={truncated}
+              maxLength={preferences.maxSelectionLength}
+              isLoading={viewState === "loading"}
               onChangeText={updateStudyText}
               onCaptureTab={() => void captureActiveTab()}
               onSpeak={speakPassage}

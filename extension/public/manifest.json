@@ -3,7 +3,7 @@
   "name": "LinguaLearn",
   "version": "0.1.0",
   "description": "AI-powered educational assistant helping students understand English content in Bengali, Hindi, and bilingual formats.",
-  "permissions": ["activeTab", "storage", "sidePanel"],
+  "permissions": ["activeTab", "storage", "sidePanel", "contextMenus"],
   "host_permissions": [
     "http://127.0.0.1:8000/*",
     "http://localhost:8000/*"

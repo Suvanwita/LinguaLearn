@@ -3,6 +3,8 @@ import type { ThemeMode } from "../types/learning";
 import {
   DEFAULT_PREFERENCES,
   LANGUAGE_MODE_OPTIONS,
+  MAX_SELECTION_LENGTH_CAP,
+  MIN_SELECTION_LENGTH,
   SUBJECT_OPTIONS,
   type PreferredLanguageMode,
   type SubjectId,
@@ -146,6 +148,22 @@ export function validatePreferences(
     }
   }
 
+  let maxSelectionLength = fallback.maxSelectionLength;
+  if (raw.maxSelectionLength !== undefined) {
+    if (
+      typeof raw.maxSelectionLength === "number" &&
+      Number.isInteger(raw.maxSelectionLength) &&
+      raw.maxSelectionLength >= MIN_SELECTION_LENGTH &&
+      raw.maxSelectionLength <= MAX_SELECTION_LENGTH_CAP
+    ) {
+      maxSelectionLength = raw.maxSelectionLength;
+    } else {
+      errors.push(
+        `maxSelectionLength must be an integer between ${MIN_SELECTION_LENGTH} and ${MAX_SELECTION_LENGTH_CAP}.`,
+      );
+    }
+  }
+
   let theme = fallback.theme;
   if (raw.theme !== undefined) {
     if (
@@ -167,6 +185,7 @@ export function validatePreferences(
       difficultyLevel,
       preferredSubjects,
       learningHistoryEnabled,
+      maxSelectionLength,
       theme,
       updatedAt: new Date().toISOString(),
     },
