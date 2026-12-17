@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "LinguaLearn",
   "version": "0.1.0",
-  "description": "AI-powered educational assistant translating English learning content into Bengali, Hindi, and bilingual formats.",
-  "permissions": ["activeTab", "storage"],
+  "description": "AI-powered educational assistant helping students understand English content in Bengali, Hindi, and bilingual formats.",
+  "permissions": ["activeTab", "storage", "sidePanel"],
   "host_permissions": [
     "http://127.0.0.1:8000/*",
     "http://localhost:8000/*"
@@ -12,13 +12,16 @@
     "default_popup": "index.html",
     "default_title": "LinguaLearn"
   },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
   "background": {
     "service_worker": "background.js",
     "type": "module"
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
+      "matches": ["http://*/*", "https://*/*"],
       "js": ["content.js"],
       "run_at": "document_idle"
     }
