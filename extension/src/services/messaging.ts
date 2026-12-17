@@ -4,6 +4,7 @@ import {
   sanitizeHttpUrl,
   sanitizePageTitle,
 } from "./textSanitizer";
+import type { ExtractedArticlePayload } from "../types/article";
 import type {
   ExtensionMessage,
   ExtractedPageContent,
@@ -98,6 +99,39 @@ export async function extractFromTab(
       ok: false,
       error:
         "Cannot access this page directly (e.g. chrome:// page or unrefreshed tab). Refresh the tab or paste text in the side panel.",
+    };
+  }
+}
+
+export async function extractArticleFromTab(
+  tabId: number,
+  options?: { maxChunkChars?: number; maxTotalChars?: number },
+): Promise<MessageResult<ExtractedArticlePayload>> {
+  if (typeof chrome === "undefined" || !chrome.tabs?.sendMessage) {
+    return { ok: false, error: "Chrome tabs API unavailable." };
+  }
+
+  try {
+    const response = (await chrome.tabs.sendMessage(tabId, {
+      type: "EXTRACT_ARTICLE",
+      payload: options,
+    } satisfies ExtensionMessage)) as
+      | MessageResult<ExtractedArticlePayload>
+      | undefined;
+
+    if (!response) {
+      return {
+        ok: false,
+        error: "No response from page content script. Refresh the tab and retry.",
+      };
+    }
+
+    return response;
+  } catch {
+    return {
+      ok: false,
+      error:
+        "Cannot extract this page (restricted page, login gate, or unrefreshed tab). Respecting site boundaries—try selecting visible text instead.",
     };
   }
 }

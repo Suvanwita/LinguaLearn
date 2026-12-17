@@ -1,35 +1,29 @@
+import { extractEducationalArticle } from "../services/articleExtractor";
+import {
+  clampMaxSelectionLength,
+  detectCodeAndMath,
+  sanitizeExtractedText,
+  sanitizeHttpUrl,
+  sanitizePageTitle,
+} from "../services/textSanitizer";
+import type { ExtractedArticlePayload } from "../types/article";
 import type {
+  ExtractArticleMessage,
   ExtractPageContentMessage,
   ExtractSelectedTextMessage,
   ExtractedPageContent,
+  MessageResult,
   SelectionPayload,
   UnderstandSelectionMessage,
 } from "../types/messages";
 
 const PREFERENCES_KEY = "lingualearn_preferences";
 const DEFAULT_MAX_LENGTH = 4000;
-const MIN_LIMIT = 500;
-const MAX_LIMIT = 15000;
-
-const CONTROL_CHARS_RE =
-  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200D\uFEFF]/g;
-const EXCESS_NEWLINES_RE = /\n{4,}/g;
-const CODE_SIGNAL_RE =
-  /(```[\s\S]*```|=>|\b(function|const|let|var|def|class|return|import|export|async|await|public|private|struct)\b\s+[A-Za-z_$]|\{\s*\n|\n\s{2,}[A-Za-z_$].*[;:])/;
-const MATH_SIGNAL_RE =
-  /([∑∏∫√∞≈≠≤≥±×÷∂∇∈∉⊂⊆∪∩∀∃αβγδθλμπσφω]|\\[A-Za-z]+\{?|\$\$[\s\S]+?\$\$|\$[^$\n]+\$|[A-Za-z0-9)\]]\s*[=^]\s*[A-Za-z0-9(\\-])/;
 
 let configuredMaxLength = DEFAULT_MAX_LENGTH;
 let selectionTimer: number | null = null;
 let floatingHost: HTMLDivElement | null = null;
 let floatingButton: HTMLButtonElement | null = null;
-
-function clampLimit(value: unknown): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    return DEFAULT_MAX_LENGTH;
-  }
-  return Math.min(MAX_LIMIT, Math.max(MIN_LIMIT, Math.floor(value)));
-}
 
 function loadMaxLengthPreference(): void {
   if (!chrome.storage?.local) return;
@@ -37,9 +31,9 @@ function loadMaxLengthPreference(): void {
     .get(PREFERENCES_KEY)
     .then((result) => {
       const prefs = result[PREFERENCES_KEY] as
-        | { maxSelectionLength?: unknown }
+        | { maxSelectionLength?: number }
         | undefined;
-      configuredMaxLength = clampLimit(prefs?.maxSelectionLength);
+      configuredMaxLength = clampMaxSelectionLength(prefs?.maxSelectionLength);
     })
     .catch(() => {
       configuredMaxLength = DEFAULT_MAX_LENGTH;
@@ -48,50 +42,10 @@ function loadMaxLengthPreference(): void {
   chrome.storage.onChanged?.addListener((changes, areaName) => {
     if (areaName !== "local" || !changes[PREFERENCES_KEY]?.newValue) return;
     const prefs = changes[PREFERENCES_KEY].newValue as {
-      maxSelectionLength?: unknown;
+      maxSelectionLength?: number;
     };
-    configuredMaxLength = clampLimit(prefs.maxSelectionLength);
+    configuredMaxLength = clampMaxSelectionLength(prefs.maxSelectionLength);
   });
-}
-
-function sanitizeText(
-  rawText: string,
-  maxLength: number,
-): { text: string; truncated: boolean; originalLength: number } {
-  const limit = clampLimit(maxLength);
-  const normalized = rawText
-    .replace(/\r\n?/g, "\n")
-    .replace(CONTROL_CHARS_RE, "")
-    .replace(EXCESS_NEWLINES_RE, "\n\n\n")
-    .trim();
-
-  const originalLength = normalized.length;
-  if (originalLength <= limit) {
-    return { text: normalized, truncated: false, originalLength };
-  }
-
-  const sliced = Array.from(normalized).slice(0, limit).join("").trimEnd();
-  return { text: sliced, truncated: true, originalLength };
-}
-
-function sanitizeUrl(rawUrl: string): string {
-  try {
-    const parsed = new URL(rawUrl);
-    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-      return parsed.toString().slice(0, 1000);
-    }
-    return "";
-  } catch {
-    return "";
-  }
-}
-
-function sanitizeTitle(rawTitle: string): string {
-  return rawTitle
-    .replace(CONTROL_CHARS_RE, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 300);
 }
 
 function isSelectionInsideCodeOrMath(selection: Selection): {
@@ -114,9 +68,7 @@ function isSelectionInsideCodeOrMath(selection: Selection): {
       inCode = true;
     }
     if (
-      el.closest(
-        ".katex, .MathJax, mjx-container, math, [data-math], .math",
-      )
+      el.closest(".katex, .MathJax, mjx-container, math, [data-math], .math")
     ) {
       inMath = true;
     }
@@ -182,22 +134,21 @@ function buildSelectionPayload(
   maxLength: number = configuredMaxLength,
 ): { payload: SelectionPayload; rect: DOMRect | null } | null {
   const { rawText, rect, inCode, inMath } = getRawSelectionText();
-  const sanitized = sanitizeText(rawText, maxLength);
+  const sanitized = sanitizeExtractedText(rawText, maxLength);
   if (!sanitized.text) {
     return null;
   }
 
-  const containsCode = inCode || CODE_SIGNAL_RE.test(sanitized.text);
-  const containsMath = inMath || MATH_SIGNAL_RE.test(sanitized.text);
+  const detected = detectCodeAndMath(sanitized.text);
 
   return {
     payload: {
       text: sanitized.text,
       sourceType: "selection",
-      pageTitle: sanitizeTitle(document.title),
-      sourceUrl: sanitizeUrl(window.location.href),
-      containsCode,
-      containsMath,
+      pageTitle: sanitizePageTitle(document.title),
+      sourceUrl: sanitizeHttpUrl(window.location.href),
+      containsCode: inCode || detected.containsCode,
+      containsMath: inMath || detected.containsMath,
       truncated: sanitized.truncated,
       originalLength: sanitized.originalLength,
       capturedAt: new Date().toISOString(),
@@ -214,21 +165,42 @@ function extractReadablePageContent(
     return selected.payload;
   }
 
+  const article = extractEducationalArticle(document, window.location.href, {
+    maxTotalChars: maxLength,
+  });
+  if (article && article.chunks.length > 0) {
+    const joined = article.chunks.map((c) => c.text).join("\n\n");
+    const sanitized = sanitizeExtractedText(joined, maxLength);
+    const detected = detectCodeAndMath(sanitized.text);
+    return {
+      text: sanitized.text,
+      sourceType: "webpage",
+      pageTitle: article.title,
+      sourceUrl: article.sourceUrl,
+      containsCode: detected.containsCode || article.stats.codeBlockCount > 0,
+      containsMath:
+        detected.containsMath || article.stats.mathExpressionCount > 0,
+      truncated: sanitized.truncated,
+      originalLength: sanitized.originalLength,
+    };
+  }
+
   const primaryContainer =
     document.querySelector("article") ??
     document.querySelector("main") ??
     document.body;
 
   const rawText = primaryContainer?.innerText ?? "";
-  const sanitized = sanitizeText(rawText, maxLength);
+  const sanitized = sanitizeExtractedText(rawText, maxLength);
+  const detected = detectCodeAndMath(sanitized.text);
 
   return {
     text: sanitized.text,
     sourceType: "webpage",
-    pageTitle: sanitizeTitle(document.title),
-    sourceUrl: sanitizeUrl(window.location.href),
-    containsCode: CODE_SIGNAL_RE.test(sanitized.text),
-    containsMath: MATH_SIGNAL_RE.test(sanitized.text),
+    pageTitle: sanitizePageTitle(document.title),
+    sourceUrl: sanitizeHttpUrl(window.location.href),
+    containsCode: detected.containsCode,
+    containsMath: detected.containsMath,
     truncated: sanitized.truncated,
     originalLength: sanitized.originalLength,
   };
@@ -279,7 +251,6 @@ function ensureFloatingAction(): void {
   floatingButton.textContent = "Understand with LinguaLearn";
 
   floatingButton.addEventListener("mousedown", (event) => {
-    // Keep browser selection intact when clicking the floating action.
     event.preventDefault();
     event.stopPropagation();
   });
@@ -355,14 +326,21 @@ document.addEventListener("keydown", (event) => {
 
 chrome.runtime.onMessage.addListener(
   (
-    message: ExtractPageContentMessage | ExtractSelectedTextMessage,
+    message:
+      | ExtractPageContentMessage
+      | ExtractSelectedTextMessage
+      | ExtractArticleMessage,
     _sender,
     sendResponse: (
-      response: ExtractedPageContent | SelectionPayload | null,
+      response:
+        | ExtractedPageContent
+        | SelectionPayload
+        | MessageResult<ExtractedArticlePayload>
+        | null,
     ) => void,
   ) => {
     if (message?.type === "EXTRACT_SELECTED_TEXT") {
-      const limit = clampLimit(
+      const limit = clampMaxSelectionLength(
         message.payload?.maxLength ?? configuredMaxLength,
       );
       const selected = buildSelectionPayload(limit);
@@ -371,10 +349,31 @@ chrome.runtime.onMessage.addListener(
     }
 
     if (message?.type === "EXTRACT_PAGE_CONTENT") {
-      const limit = clampLimit(
+      const limit = clampMaxSelectionLength(
         message.payload?.maxLength ?? configuredMaxLength,
       );
       sendResponse(extractReadablePageContent(limit));
+      return false;
+    }
+
+    if (message?.type === "EXTRACT_ARTICLE") {
+      const article = extractEducationalArticle(
+        document,
+        window.location.href,
+        {
+          maxChunkChars: message.payload?.maxChunkChars,
+          maxTotalChars: message.payload?.maxTotalChars,
+        },
+      );
+      if (!article) {
+        sendResponse({
+          ok: false,
+          error:
+            "No readable article content found on this page. Try selecting a paragraph instead.",
+        });
+        return false;
+      }
+      sendResponse({ ok: true, data: article });
       return false;
     }
 

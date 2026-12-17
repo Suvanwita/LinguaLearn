@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ArticlePreviewCard } from "../components/ArticlePreviewCard";
 import { ConceptCard } from "../components/ConceptCard";
 import { DifficultySelector } from "../components/DifficultySelector";
 import { EmptyState } from "../components/EmptyState";
@@ -33,6 +34,8 @@ export default function SidePanelApp() {
     containsCode,
     containsMath,
     truncated,
+    extractedArticle,
+    selectedChunkIndex,
     viewState,
     errorMessage,
     apiOnline,
@@ -49,6 +52,9 @@ export default function SidePanelApp() {
     updateStudyText,
     loadSampleLesson,
     captureActiveTab,
+    extractArticle,
+    selectArticleChunk,
+    dismissArticlePreview,
     refreshLesson,
     speakPassage,
     checkBackend,
@@ -97,14 +103,32 @@ export default function SidePanelApp() {
                 />
               </div>
 
-              <button
-                type="button"
-                onClick={refreshLesson}
-                className="w-full rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-500 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-500/20 transition hover:opacity-95"
-              >
-                Refresh Lesson View
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => void extractArticle()}
+                  className="rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-500 px-3 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-500/20 transition hover:opacity-95"
+                >
+                  Extract Article
+                </button>
+                <button
+                  type="button"
+                  onClick={refreshLesson}
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  Refresh Lesson View
+                </button>
+              </div>
             </section>
+
+            {extractedArticle && (
+              <ArticlePreviewCard
+                article={extractedArticle}
+                selectedChunkIndex={selectedChunkIndex}
+                onSelectChunk={selectArticleChunk}
+                onDismiss={dismissArticlePreview}
+              />
+            )}
 
             <OriginalContentCard
               title={lessonTitle}
@@ -147,7 +171,7 @@ export default function SidePanelApp() {
             {viewState === "empty" && (
               <EmptyState
                 title="No study text yet"
-                description="Paste an English paragraph above, capture text from your active browser tab, or load our sample lesson."
+                description="Click Extract Article, highlight text on any webpage, or load our sample lesson."
                 actionLabel="Load Sample Lesson"
                 onAction={loadSampleLesson}
               />

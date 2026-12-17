@@ -46,6 +46,14 @@ export interface ExtractSelectedTextMessage {
   };
 }
 
+export interface ExtractArticleMessage {
+  type: "EXTRACT_ARTICLE";
+  payload?: {
+    maxChunkChars?: number;
+    maxTotalChars?: number;
+  };
+}
+
 export interface UnderstandSelectionMessage {
   type: "UNDERSTAND_SELECTION";
   payload: SelectionPayload;
@@ -118,6 +126,7 @@ export type ExtensionMessage =
   | PingMessage
   | ExtractPageContentMessage
   | ExtractSelectedTextMessage
+  | ExtractArticleMessage
   | UnderstandSelectionMessage
   | SelectionExtractedMessage
   | GetPendingSelectionMessage

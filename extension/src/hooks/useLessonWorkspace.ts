@@ -3,6 +3,7 @@ import { getMockLessonBundle } from "../data/mockLessons";
 import { usePreferences } from "./usePreferences";
 import { fetchHealth } from "../services/apiClient";
 import {
+  extractArticleFromTab,
   extractFromTab,
   getActiveTab,
   isExtensionContext,
@@ -19,6 +20,7 @@ import type {
   LearningLanguage,
   SourceType,
 } from "../types/api";
+import type { ExtractedArticlePayload } from "../types/article";
 import type { MockLessonBundle, WorkspaceTabId } from "../types/learning";
 import type { ExtensionMessage, SelectionPayload } from "../types/messages";
 
@@ -47,6 +49,9 @@ export function useLessonWorkspace() {
   const [containsCode, setContainsCode] = useState(false);
   const [containsMath, setContainsMath] = useState(false);
   const [truncated, setTruncated] = useState(false);
+  const [extractedArticle, setExtractedArticle] =
+    useState<ExtractedArticlePayload | null>(null);
+  const [selectedChunkIndex, setSelectedChunkIndex] = useState(0);
   const [viewState, setViewState] = useState<WorkspaceViewState>("ready");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
@@ -231,6 +236,70 @@ export function useLessonWorkspace() {
     setViewState("ready");
   }, [preferences.maxSelectionLength]);
 
+  const applyArticleChunk = useCallback(
+    (article: ExtractedArticlePayload, chunkIndex: number) => {
+      const chunk = article.chunks[chunkIndex] ?? article.chunks[0];
+      if (!chunk) return;
+      const sanitized = sanitizeExtractedText(
+        chunk.text,
+        preferences.maxSelectionLength,
+      );
+      setSelectedChunkIndex(chunkIndex);
+      setStudyText(sanitized.text);
+      setLessonTitle(
+        chunk.heading ? `${article.title} — ${chunk.heading}` : article.title,
+      );
+      setSourceType("webpage");
+      setContainsCode(chunk.containsCode);
+      setContainsMath(chunk.containsMath);
+      setTruncated(sanitized.truncated);
+      setViewState("ready");
+    },
+    [preferences.maxSelectionLength],
+  );
+
+  const extractArticle = useCallback(async () => {
+    setErrorMessage(null);
+    const tab = await getActiveTab();
+    if (!tab?.id) {
+      setErrorMessage(
+        "Article extraction requires an active Chrome tab. Load the extension in Chrome or paste study text below.",
+      );
+      setViewState("error");
+      return;
+    }
+
+    setViewState("loading");
+    const result = await extractArticleFromTab(tab.id, {
+      maxChunkChars: Math.min(1400, preferences.maxSelectionLength),
+      maxTotalChars: 24000,
+    });
+
+    if (!result.ok || !result.data || result.data.chunks.length === 0) {
+      setErrorMessage(
+        result.error ?? "No readable educational article found on this page.",
+      );
+      setViewState("error");
+      return;
+    }
+
+    setExtractedArticle(result.data);
+    applyArticleChunk(result.data, 0);
+  }, [applyArticleChunk, preferences.maxSelectionLength]);
+
+  const selectArticleChunk = useCallback(
+    (index: number) => {
+      if (!extractedArticle) return;
+      applyArticleChunk(extractedArticle, index);
+    },
+    [applyArticleChunk, extractedArticle],
+  );
+
+  const dismissArticlePreview = useCallback(() => {
+    setExtractedArticle(null);
+    setSelectedChunkIndex(0);
+  }, []);
+
   const refreshLesson = useCallback(() => {
     if (!studyText.trim()) {
       setViewState("empty");
@@ -281,6 +350,8 @@ export function useLessonWorkspace() {
     containsCode,
     containsMath,
     truncated,
+    extractedArticle,
+    selectedChunkIndex,
     viewState,
     errorMessage,
     apiOnline,
@@ -297,6 +368,9 @@ export function useLessonWorkspace() {
     updateStudyText,
     loadSampleLesson,
     captureActiveTab,
+    extractArticle,
+    selectArticleChunk,
+    dismissArticlePreview,
     refreshLesson,
     speakPassage,
     checkBackend,
