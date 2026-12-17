@@ -3,12 +3,17 @@ import { getMockLessonBundle } from "../data/mockLessons";
 import { usePreferences } from "./usePreferences";
 import { fetchHealth } from "../services/apiClient";
 import {
+  detectPdfInActiveTab,
   extractArticleFromTab,
   extractFromTab,
   getActiveTab,
   isExtensionContext,
   sendRuntimeMessage,
 } from "../services/messaging";
+import {
+  extractPdfFromAccessibleUrl,
+  extractPdfFromFile,
+} from "../services/pdfBrowserClient";
 import { deriveDefaultModeForLanguage } from "../services/preferencesValidation";
 import {
   detectCodeAndMath,
@@ -23,6 +28,7 @@ import type {
 import type { ExtractedArticlePayload } from "../types/article";
 import type { MockLessonBundle, WorkspaceTabId } from "../types/learning";
 import type { ExtensionMessage, SelectionPayload } from "../types/messages";
+import type { ExtractedPdfDocument, PdfBlock } from "../types/pdf";
 
 export type WorkspaceViewState = "ready" | "loading" | "error" | "empty";
 
@@ -52,6 +58,14 @@ export function useLessonWorkspace() {
   const [extractedArticle, setExtractedArticle] =
     useState<ExtractedArticlePayload | null>(null);
   const [selectedChunkIndex, setSelectedChunkIndex] = useState(0);
+  const [pdfDocument, setPdfDocument] = useState<ExtractedPdfDocument | null>(
+    null,
+  );
+  const [selectedPdfPage, setSelectedPdfPage] = useState(1);
+  const [selectedPdfBlockId, setSelectedPdfBlockId] = useState<string | null>(
+    null,
+  );
+  const [pdfDetectedInTab, setPdfDetectedInTab] = useState(false);
   const [viewState, setViewState] = useState<WorkspaceViewState>("ready");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
@@ -98,6 +112,9 @@ export function useLessonWorkspace() {
     void checkBackend();
 
     if (isExtensionContext()) {
+      void detectPdfInActiveTab().then((info) => {
+        setPdfDetectedInTab(info.isPdf);
+      });
       void sendRuntimeMessage<SelectionPayload | null>({
         type: "GET_PENDING_SELECTION",
       }).then((res) => {
@@ -300,6 +317,169 @@ export function useLessonWorkspace() {
     setSelectedChunkIndex(0);
   }, []);
 
+  const applyPdfResult = useCallback(
+    (doc: ExtractedPdfDocument) => {
+      setPdfDocument(doc);
+      setSelectedPdfPage(1);
+      setSelectedPdfBlockId(null);
+
+      if (doc.ocrRequired) {
+        setErrorMessage(null);
+        setViewState("ready");
+        return;
+      }
+
+      const firstPage = doc.pages.find((p) => p.hasTextLayer) ?? doc.pages[0];
+      if (!firstPage || !firstPage.text) {
+        setViewState("empty");
+        return;
+      }
+
+      setSelectedPdfPage(firstPage.pageNumber);
+      const sanitized = sanitizeExtractedText(
+        firstPage.text,
+        preferences.maxSelectionLength,
+      );
+      setStudyText(sanitized.text);
+      setLessonTitle(`${doc.title} (Page ${firstPage.pageNumber})`);
+      setSourceType("pdf");
+      setContainsCode(firstPage.containsCode);
+      setContainsMath(firstPage.containsMath);
+      setTruncated(sanitized.truncated);
+      setErrorMessage(null);
+      setViewState("ready");
+    },
+    [preferences.maxSelectionLength],
+  );
+
+  const uploadPdfFile = useCallback(
+    async (file: File) => {
+      setErrorMessage(null);
+      setViewState("loading");
+      try {
+        const result = await extractPdfFromFile(file, {
+          maxChunkChars: Math.min(1400, preferences.maxSelectionLength),
+        });
+        applyPdfResult(result);
+      } catch (err) {
+        setErrorMessage(
+          err instanceof Error ? err.message : "Failed to parse PDF file.",
+        );
+        setViewState("error");
+      }
+    },
+    [applyPdfResult, preferences.maxSelectionLength],
+  );
+
+  const extractTabPdf = useCallback(async () => {
+    setErrorMessage(null);
+    const detected = await detectPdfInActiveTab();
+    setPdfDetectedInTab(detected.isPdf);
+    if (!detected.isPdf || !detected.url) {
+      setErrorMessage(
+        "No accessible HTTP(S) PDF detected in the active tab. Use Upload PDF to study local or protected PDFs.",
+      );
+      setViewState("error");
+      return;
+    }
+
+    setViewState("loading");
+    try {
+      const result = await extractPdfFromAccessibleUrl(detected.url, {
+        maxChunkChars: Math.min(1400, preferences.maxSelectionLength),
+      });
+      applyPdfResult(result);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Cannot access this PDF directly. Download and upload it via Upload PDF.",
+      );
+      setViewState("error");
+    }
+  }, [applyPdfResult, preferences.maxSelectionLength]);
+
+  const selectPdfPage = useCallback(
+    (pageNumber: number) => {
+      if (!pdfDocument) return;
+      const page = pdfDocument.pages.find((p) => p.pageNumber === pageNumber);
+      if (!page) return;
+
+      setSelectedPdfPage(pageNumber);
+      setSelectedPdfBlockId(null);
+      if (!page.text) {
+        setStudyText("");
+        setViewState("empty");
+        return;
+      }
+
+      const sanitized = sanitizeExtractedText(
+        page.text,
+        preferences.maxSelectionLength,
+      );
+      setStudyText(sanitized.text);
+      setLessonTitle(`${pdfDocument.title} (Page ${page.pageNumber})`);
+      setSourceType("pdf");
+      setContainsCode(page.containsCode);
+      setContainsMath(page.containsMath);
+      setTruncated(sanitized.truncated);
+      setViewState("ready");
+    },
+    [pdfDocument, preferences.maxSelectionLength],
+  );
+
+  const selectPdfBlock = useCallback(
+    (block: PdfBlock) => {
+      if (!pdfDocument) return;
+      setSelectedPdfPage(block.pageNumber);
+      setSelectedPdfBlockId(block.id);
+
+      const sanitized = sanitizeExtractedText(
+        block.text,
+        preferences.maxSelectionLength,
+      );
+      setStudyText(sanitized.text);
+      setLessonTitle(`${pdfDocument.title} (Page ${block.pageNumber})`);
+      setSourceType("pdf");
+      setContainsCode(block.containsCode);
+      setContainsMath(block.containsMath);
+      setTruncated(sanitized.truncated);
+      setViewState("ready");
+    },
+    [pdfDocument, preferences.maxSelectionLength],
+  );
+
+  const selectPdfChunk = useCallback(
+    (chunkIndex: number) => {
+      if (!pdfDocument) return;
+      const chunk = pdfDocument.chunks[chunkIndex];
+      if (!chunk) return;
+
+      const sanitized = sanitizeExtractedText(
+        chunk.text,
+        preferences.maxSelectionLength,
+      );
+      setSelectedPdfPage(chunk.pageStart);
+      setSelectedPdfBlockId(null);
+      setStudyText(sanitized.text);
+      setLessonTitle(
+        `${pdfDocument.title} (pp. ${chunk.pageStart}–${chunk.pageEnd})`,
+      );
+      setSourceType("pdf");
+      setContainsCode(chunk.containsCode);
+      setContainsMath(chunk.containsMath);
+      setTruncated(sanitized.truncated);
+      setViewState("ready");
+    },
+    [pdfDocument, preferences.maxSelectionLength],
+  );
+
+  const dismissPdf = useCallback(() => {
+    setPdfDocument(null);
+    setSelectedPdfPage(1);
+    setSelectedPdfBlockId(null);
+  }, []);
+
   const refreshLesson = useCallback(() => {
     if (!studyText.trim()) {
       setViewState("empty");
@@ -352,6 +532,10 @@ export function useLessonWorkspace() {
     truncated,
     extractedArticle,
     selectedChunkIndex,
+    pdfDocument,
+    selectedPdfPage,
+    selectedPdfBlockId,
+    pdfDetectedInTab,
     viewState,
     errorMessage,
     apiOnline,
@@ -371,6 +555,12 @@ export function useLessonWorkspace() {
     extractArticle,
     selectArticleChunk,
     dismissArticlePreview,
+    uploadPdfFile,
+    extractTabPdf,
+    selectPdfPage,
+    selectPdfBlock,
+    selectPdfChunk,
+    dismissPdf,
     refreshLesson,
     speakPassage,
     checkBackend,

@@ -54,6 +54,10 @@ export interface ExtractArticleMessage {
   };
 }
 
+export interface DetectPdfDocumentMessage {
+  type: "DETECT_PDF_DOCUMENT";
+}
+
 export interface UnderstandSelectionMessage {
   type: "UNDERSTAND_SELECTION";
   payload: SelectionPayload;
@@ -127,6 +131,7 @@ export type ExtensionMessage =
   | ExtractPageContentMessage
   | ExtractSelectedTextMessage
   | ExtractArticleMessage
+  | DetectPdfDocumentMessage
   | UnderstandSelectionMessage
   | SelectionExtractedMessage
   | GetPendingSelectionMessage

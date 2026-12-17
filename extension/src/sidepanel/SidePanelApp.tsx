@@ -8,6 +8,7 @@ import { Header } from "../components/Header";
 import { LanguageSelector } from "../components/LanguageSelector";
 import { LoadingSkeleton } from "../components/LoadingSkeleton";
 import { OriginalContentCard } from "../components/OriginalContentCard";
+import { PdfStudyCard } from "../components/PdfStudyCard";
 import { QuizComponent } from "../components/QuizComponent";
 import { SettingsScreen } from "../components/SettingsScreen";
 import { SimplifiedExplanationCard } from "../components/SimplifiedExplanationCard";
@@ -36,6 +37,10 @@ export default function SidePanelApp() {
     truncated,
     extractedArticle,
     selectedChunkIndex,
+    pdfDocument,
+    selectedPdfPage,
+    selectedPdfBlockId,
+    pdfDetectedInTab,
     viewState,
     errorMessage,
     apiOnline,
@@ -55,6 +60,12 @@ export default function SidePanelApp() {
     extractArticle,
     selectArticleChunk,
     dismissArticlePreview,
+    uploadPdfFile,
+    extractTabPdf,
+    selectPdfPage,
+    selectPdfBlock,
+    selectPdfChunk,
+    dismissPdf,
     refreshLesson,
     speakPassage,
     checkBackend,
@@ -129,6 +140,19 @@ export default function SidePanelApp() {
                 onDismiss={dismissArticlePreview}
               />
             )}
+
+            <PdfStudyCard
+              pdfDocument={pdfDocument}
+              selectedPageNumber={selectedPdfPage}
+              selectedBlockId={selectedPdfBlockId}
+              pdfDetectedInTab={pdfDetectedInTab}
+              onUploadPdf={uploadPdfFile}
+              onExtractTabPdf={extractTabPdf}
+              onSelectPage={selectPdfPage}
+              onSelectBlock={selectPdfBlock}
+              onSelectChunk={selectPdfChunk}
+              onDismissPdf={dismissPdf}
+            />
 
             <OriginalContentCard
               title={lessonTitle}

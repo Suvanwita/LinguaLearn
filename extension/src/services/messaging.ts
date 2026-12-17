@@ -1,3 +1,4 @@
+import { isPdfUrl } from "./pdfExtractor";
 import {
   detectCodeAndMath,
   sanitizeExtractedText,
@@ -10,6 +11,7 @@ import type {
   ExtractedPageContent,
   MessageResult,
 } from "../types/messages";
+import type { PdfDetectionResult } from "../types/pdf";
 import { DEFAULT_MAX_SELECTION_LENGTH } from "../types/storage";
 
 export function isExtensionContext(): boolean {
@@ -134,6 +136,41 @@ export async function extractArticleFromTab(
         "Cannot extract this page (restricted page, login gate, or unrefreshed tab). Respecting site boundaries—try selecting visible text instead.",
     };
   }
+}
+
+export async function detectPdfInActiveTab(): Promise<PdfDetectionResult> {
+  const tab = await getActiveTab();
+  const safeTabUrl = sanitizeHttpUrl(tab?.url ?? "");
+  const safeTitle = sanitizePageTitle(tab?.title ?? "");
+
+  if (safeTabUrl && isPdfUrl(safeTabUrl)) {
+    return {
+      isPdf: true,
+      url: safeTabUrl,
+      title: safeTitle,
+      reason: "file_extension",
+    };
+  }
+
+  if (tab?.id !== undefined && typeof chrome !== "undefined" && chrome.tabs?.sendMessage) {
+    try {
+      const detected = (await chrome.tabs.sendMessage(tab.id, {
+        type: "DETECT_PDF_DOCUMENT",
+      } satisfies ExtensionMessage)) as PdfDetectionResult | undefined;
+      if (detected) {
+        return detected;
+      }
+    } catch {
+      // Content script unavailable on built-in PDF viewer or restricted tabs.
+    }
+  }
+
+  return {
+    isPdf: false,
+    url: safeTabUrl,
+    title: safeTitle,
+    reason: "not_pdf",
+  };
 }
 
 export async function openExtensionSidePanel(

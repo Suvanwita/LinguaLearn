@@ -1,4 +1,5 @@
 import { extractEducationalArticle } from "../services/articleExtractor";
+import { isPdfUrl } from "../services/pdfExtractor";
 import {
   clampMaxSelectionLength,
   detectCodeAndMath,
@@ -8,6 +9,7 @@ import {
 } from "../services/textSanitizer";
 import type { ExtractedArticlePayload } from "../types/article";
 import type {
+  DetectPdfDocumentMessage,
   ExtractArticleMessage,
   ExtractPageContentMessage,
   ExtractSelectedTextMessage,
@@ -16,6 +18,7 @@ import type {
   SelectionPayload,
   UnderstandSelectionMessage,
 } from "../types/messages";
+import type { PdfDetectionResult } from "../types/pdf";
 
 const PREFERENCES_KEY = "lingualearn_preferences";
 const DEFAULT_MAX_LENGTH = 4000;
@@ -329,16 +332,57 @@ chrome.runtime.onMessage.addListener(
     message:
       | ExtractPageContentMessage
       | ExtractSelectedTextMessage
-      | ExtractArticleMessage,
+      | ExtractArticleMessage
+      | DetectPdfDocumentMessage,
     _sender,
     sendResponse: (
       response:
         | ExtractedPageContent
         | SelectionPayload
         | MessageResult<ExtractedArticlePayload>
+        | PdfDetectionResult
         | null,
     ) => void,
   ) => {
+    if (message?.type === "DETECT_PDF_DOCUMENT") {
+      const safeUrl = sanitizeHttpUrl(window.location.href);
+      const title = sanitizePageTitle(document.title);
+      if (document.contentType === "application/pdf") {
+        sendResponse({
+          isPdf: true,
+          url: safeUrl,
+          title,
+          reason: "content_type",
+        });
+        return false;
+      }
+
+      const embedPdf = document.querySelector<HTMLEmbedElement | HTMLIFrameElement>(
+        'embed[type="application/pdf"], object[type="application/pdf"], iframe[src*=".pdf"]',
+      );
+      if (embedPdf) {
+        const embedSrc =
+          embedPdf.getAttribute("src") ?? embedPdf.getAttribute("data") ?? "";
+        const resolvedUrl = embedSrc
+          ? sanitizeHttpUrl(new URL(embedSrc, window.location.href).toString())
+          : safeUrl;
+        sendResponse({
+          isPdf: Boolean(resolvedUrl),
+          url: resolvedUrl,
+          title,
+          reason: resolvedUrl ? "embed_viewer" : "not_pdf",
+        });
+        return false;
+      }
+
+      sendResponse({
+        isPdf: isPdfUrl(safeUrl),
+        url: safeUrl,
+        title,
+        reason: isPdfUrl(safeUrl) ? "file_extension" : "not_pdf",
+      });
+      return false;
+    }
     if (message?.type === "EXTRACT_SELECTED_TEXT") {
       const limit = clampMaxSelectionLength(
         message.payload?.maxLength ?? configuredMaxLength,
