@@ -32,8 +32,14 @@ class Settings(BaseSettings):
     database_path: Path = Path("./data/lingualearn.db")
 
     enable_ml_models: bool = False
+    use_mock_translation: bool = True
     model_cache_dir: Path = Path("./models")
-    translation_model_name: str = "ai4bharat/indictrans2-en-indic-1B"
+    translation_model_name: str = "ai4bharat/indictrans2-en-indic-dist-200M"
+    translation_batch_size: int = Field(default=8, ge=1, le=64)
+    translation_max_chunk_chars: int = Field(default=450, ge=100, le=2000)
+    translation_max_length: int = Field(default=256, ge=32, le=1024)
+    translation_num_beams: int = Field(default=5, ge=1, le=8)
+    translation_cache_size: int = Field(default=512, ge=0, le=10000)
     explanation_model_name: str = "google/flan-t5-base"
     embedding_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
     spacy_model_name: str = "en_core_web_sm"

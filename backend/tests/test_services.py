@@ -47,9 +47,12 @@ def test_all_domain_endpoints_fallback_gracefully_even_when_ml_enabled_without_p
             json={"text": text, "target_language": "bilingual"},
         )
         assert translate_res.status_code == 200
-        assert translate_res.json()["mode"] == "fallback"
-        assert len(translate_res.json()["segments"]) == 2
-        assert translate_res.json()["notice"]
+        translate_body = translate_res.json()
+        assert translate_body["mode"] == "fallback"
+        assert translate_body["model_loaded"] is False
+        assert translate_body["original_text"] == text
+        assert len(translate_body["segments"]) == 1
+        assert translate_body["notice"]
 
         explain_res = client.post(
             "/api/v1/explain",
@@ -100,8 +103,19 @@ def test_dependency_injection_override_for_translation_service(tmp_path: Path) -
 
         def translate(self, request: TranslateRequest) -> TranslateResponse:
             return TranslateResponse(
-                mode="ml",
-                target_language=request.target_language,
+                original_text=request.text,
+                translated_text="পরীক্ষা",
+                source_language=request.source_language,
+                target_language=request.target_language or "bn",
+                processing_time=0.001,
+                language_mode="pure_bengali",
+                subject=request.subject,
+                mode="indictrans2",
+                model_id="ai4bharat/indictrans2-en-indic-dist-200M",
+                model_loaded=True,
+                device="cpu",
+                cache_hit=False,
+                chunks_processed=1,
                 segments=[
                     TranslatedSegment(
                         source_text=request.text,
@@ -121,5 +135,5 @@ def test_dependency_injection_override_for_translation_service(tmp_path: Path) -
             json={"text": "Test", "target_language": "bn"},
         )
         assert res.status_code == 200
-        assert res.json()["mode"] == "ml"
-        assert res.json()["combined_output"] == "পরীক্ষা"
+        assert res.json()["mode"] == "indictrans2"
+        assert res.json()["translated_text"] == "পরীক্ষা"

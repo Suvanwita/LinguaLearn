@@ -1,8 +1,9 @@
 export type LearningLanguage = "bn" | "hi" | "en";
-export type BackendTargetLanguage = "bn" | "hi" | "bilingual";
+export type BackendTargetLanguage = "bn" | "hi" | "en" | "bilingual";
 export type DifficultyLevel = "beginner" | "intermediate" | "advanced";
 export type SourceType = "webpage" | "selection" | "pdf";
 export type ExecutionMode = "ml" | "fallback";
+export type TranslationExecutionMode = "indictrans2" | "mock" | "fallback";
 
 export interface HealthResponse {
   status: "ok";
@@ -33,7 +34,10 @@ export interface ReadinessResponse {
 
 export interface TranslateRequest {
   text: string;
+  source_language?: string;
   target_language: BackendTargetLanguage;
+  language_mode?: string;
+  subject?: string;
   preserve_terms?: boolean;
 }
 
@@ -44,8 +48,19 @@ export interface TranslatedSegment {
 }
 
 export interface TranslateResponse {
-  mode: ExecutionMode;
+  original_text: string;
+  translated_text: string;
+  source_language: string;
   target_language: BackendTargetLanguage;
+  processing_time: number;
+  language_mode: string;
+  subject: string | null;
+  mode: TranslationExecutionMode;
+  model_id: string;
+  model_loaded: boolean;
+  device: string;
+  cache_hit: boolean;
+  chunks_processed: number;
   segments: TranslatedSegment[];
   combined_output: string;
   notice: string | null;

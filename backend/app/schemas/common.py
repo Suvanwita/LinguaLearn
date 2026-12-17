@@ -9,6 +9,7 @@ class TargetLanguage(str, Enum):
 
     BENGALI = "bn"
     HINDI = "hi"
+    ENGLISH = "en"
     BILINGUAL = "bilingual"
 
 

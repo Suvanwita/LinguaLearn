@@ -1,10 +1,11 @@
-# Planned NLP/ML stack for upcoming AI feature milestones (not required for the base API).
+# Planned NLP/ML stack for AI feature milestones (not required to start the base API).
 torch>=2.4.0
 transformers>=4.46.0
+accelerate>=1.0.0
+sentencepiece>=0.2.0
 sentence-transformers>=3.3.0
 spacy>=3.8.0
 scikit-learn>=1.5.2
 networkx>=3.4.2
-sentencepiece>=0.2.0
-# IndicTrans2 inference toolkit (install per AI4Bharat IndicTrans2 instructions)
-# IndicTransToolkit
+# Official IndicTrans2 preprocessing toolkit (FLORES-200 language tags & script normalization):
+IndicTransToolkit @ git+https://github.com/VarunGumma/IndicTransToolkit.git
