@@ -1,18 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getMockLessonBundle } from "../data/mockLessons";
+import { usePreferences } from "./usePreferences";
 import { fetchHealth } from "../services/apiClient";
 import {
   extractFromTab,
   getActiveTab,
   isExtensionContext,
-  sendRuntimeMessage,
 } from "../services/messaging";
-import {
-  getActiveSession,
-  getPreferences,
-  savePreferences,
-  subscribeToStorageChanges,
-} from "../services/storage";
+import { deriveDefaultModeForLanguage } from "../services/preferencesValidation";
 import type {
   DifficultyLevel,
   LearningLanguage,
@@ -24,9 +19,17 @@ import type { ExtensionMessage } from "../types/messages";
 export type WorkspaceViewState = "ready" | "loading" | "error" | "empty";
 
 export function useLessonWorkspace() {
-  const [language, setLanguage] = useState<LearningLanguage>("bn");
-  const [difficultyLevel, setDifficultyLevel] =
-    useState<DifficultyLevel>("beginner");
+  const {
+    preferences,
+    history,
+    error: preferencesError,
+    updatePreferences,
+    toggleTheme,
+    resetAllPreferences,
+    clearHistory,
+    exportSettingsJson,
+  } = usePreferences();
+
   const [activeTab, setActiveTab] = useState<WorkspaceTabId>("translate");
   const [sourceType, setSourceType] = useState<SourceType>("webpage");
   const [lessonTitle, setLessonTitle] = useState(
@@ -55,34 +58,6 @@ export function useLessonWorkspace() {
   useEffect(() => {
     void checkBackend();
 
-    void getPreferences().then((prefs) => {
-      setLanguage(prefs.language);
-      setDifficultyLevel(prefs.difficultyLevel);
-    });
-
-    void getActiveSession().then((session) => {
-      if (session?.text) {
-        setStudyText(session.text);
-        setLessonTitle(session.pageTitle || "Captured Study Passage");
-        setSourceType(session.sourceType);
-      }
-    });
-
-    const unsubscribeStorage = subscribeToStorageChanges((changes) => {
-      if (changes.preferences) {
-        setLanguage(changes.preferences.language);
-        setDifficultyLevel(changes.preferences.difficultyLevel);
-      }
-      if (changes.activeSession) {
-        setStudyText(changes.activeSession.text);
-        setLessonTitle(
-          changes.activeSession.pageTitle || "Captured Study Passage",
-        );
-        setSourceType(changes.activeSession.sourceType);
-        setViewState("ready");
-      }
-    });
-
     const handleMessage = (message: ExtensionMessage) => {
       if (message.type === "SESSION_UPDATED") {
         setStudyText(message.payload.text);
@@ -97,34 +72,29 @@ export function useLessonWorkspace() {
     }
 
     return () => {
-      unsubscribeStorage();
       if (isExtensionContext() && chrome.runtime.onMessage) {
         chrome.runtime.onMessage.removeListener(handleMessage);
       }
     };
   }, [checkBackend]);
 
-  const updateLanguage = useCallback(async (next: LearningLanguage) => {
-    setLanguage(next);
-    await savePreferences({ language: next });
-    if (isExtensionContext()) {
-      void sendRuntimeMessage({
-        type: "UPDATE_PREFERENCES",
-        payload: { language: next },
-      });
-    }
-  }, []);
+  const updateLanguage = useCallback(
+    async (next: LearningLanguage) => {
+      const nextMode = deriveDefaultModeForLanguage(
+        next,
+        preferences.languageMode,
+      );
+      await updatePreferences({ language: next, languageMode: nextMode });
+    },
+    [preferences.languageMode, updatePreferences],
+  );
 
-  const updateDifficulty = useCallback(async (next: DifficultyLevel) => {
-    setDifficultyLevel(next);
-    await savePreferences({ difficultyLevel: next });
-    if (isExtensionContext()) {
-      void sendRuntimeMessage({
-        type: "UPDATE_PREFERENCES",
-        payload: { difficultyLevel: next },
-      });
-    }
-  }, []);
+  const updateDifficulty = useCallback(
+    async (next: DifficultyLevel) => {
+      await updatePreferences({ difficultyLevel: next });
+    },
+    [updatePreferences],
+  );
 
   const updateStudyText = useCallback((nextText: string) => {
     setStudyText(nextText);
@@ -136,13 +106,16 @@ export function useLessonWorkspace() {
   }, []);
 
   const loadSampleLesson = useCallback(() => {
-    const sample = getMockLessonBundle(language, difficultyLevel);
+    const sample = getMockLessonBundle(
+      preferences.language,
+      preferences.difficultyLevel,
+    );
     setStudyText(sample.originalText);
     setLessonTitle(sample.title);
     setSourceType(sample.sourceType);
     setErrorMessage(null);
     setViewState("ready");
-  }, [difficultyLevel, language]);
+  }, [preferences.difficultyLevel, preferences.language]);
 
   const captureActiveTab = useCallback(async () => {
     setErrorMessage(null);
@@ -192,13 +165,28 @@ export function useLessonWorkspace() {
 
   const lesson: MockLessonBundle = useMemo(
     () =>
-      getMockLessonBundle(language, difficultyLevel, studyText, lessonTitle),
-    [difficultyLevel, language, lessonTitle, studyText],
+      getMockLessonBundle(
+        preferences.language,
+        preferences.difficultyLevel,
+        studyText,
+        lessonTitle,
+      ),
+    [
+      lessonTitle,
+      preferences.difficultyLevel,
+      preferences.language,
+      studyText,
+    ],
   );
 
   return {
-    language,
-    difficultyLevel,
+    preferences,
+    history,
+    preferencesError,
+    language: preferences.language,
+    languageMode: preferences.languageMode,
+    difficultyLevel: preferences.difficultyLevel,
+    theme: preferences.theme,
     activeTab,
     sourceType,
     lessonTitle,
@@ -211,6 +199,11 @@ export function useLessonWorkspace() {
     setActiveTab,
     updateLanguage,
     updateDifficulty,
+    updatePreferences,
+    toggleTheme,
+    resetAllPreferences,
+    clearHistory,
+    exportSettingsJson,
     updateStudyText,
     loadSampleLesson,
     captureActiveTab,

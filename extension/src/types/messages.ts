@@ -1,5 +1,9 @@
 import type { DifficultyLevel, LearningLanguage, SourceType } from "./api";
-import type { LearningSession, UserPreferences } from "./storage";
+import type {
+  LearningSession,
+  PreferredLanguageMode,
+  UserPreferences,
+} from "./storage";
 
 export interface ExtractedPageContent {
   text: string;
@@ -25,6 +29,15 @@ export interface UpdatePreferencesMessage {
   payload: Partial<UserPreferences>;
 }
 
+export interface ResetPreferencesMessage {
+  type: "RESET_PREFERENCES";
+}
+
+export interface PreferencesUpdatedMessage {
+  type: "PREFERENCES_UPDATED";
+  payload: UserPreferences;
+}
+
 export interface StartLearningSessionMessage {
   type: "START_LEARNING_SESSION";
   payload: {
@@ -34,6 +47,7 @@ export interface StartLearningSessionMessage {
     pageTitle?: string;
     sourceUrl?: string;
     language: LearningLanguage;
+    languageMode?: PreferredLanguageMode;
     difficultyLevel: DifficultyLevel;
   };
 }
@@ -59,6 +73,8 @@ export type ExtensionMessage =
   | ExtractPageContentMessage
   | GetPreferencesMessage
   | UpdatePreferencesMessage
+  | ResetPreferencesMessage
+  | PreferencesUpdatedMessage
   | StartLearningSessionMessage
   | GetActiveSessionMessage
   | OpenSidePanelMessage

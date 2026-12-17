@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ConceptCard } from "../components/ConceptCard";
 import { DifficultySelector } from "../components/DifficultySelector";
 import { EmptyState } from "../components/EmptyState";
@@ -7,18 +8,24 @@ import { LanguageSelector } from "../components/LanguageSelector";
 import { LoadingSkeleton } from "../components/LoadingSkeleton";
 import { OriginalContentCard } from "../components/OriginalContentCard";
 import { QuizComponent } from "../components/QuizComponent";
+import { SettingsScreen } from "../components/SettingsScreen";
 import { SimplifiedExplanationCard } from "../components/SimplifiedExplanationCard";
 import { TabNavigation } from "../components/TabNavigation";
 import { TranslationCard } from "../components/TranslationCard";
 import { VocabularyCards } from "../components/VocabularyCards";
 import { useLessonWorkspace } from "../hooks/useLessonWorkspace";
-import { useTheme } from "../hooks/useTheme";
 
 export default function SidePanelApp() {
-  const { theme, toggleTheme } = useTheme();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
   const {
+    preferences,
+    history,
+    preferencesError,
     language,
+    languageMode,
     difficultyLevel,
+    theme,
     activeTab,
     sourceType,
     lessonTitle,
@@ -31,6 +38,11 @@ export default function SidePanelApp() {
     setActiveTab,
     updateLanguage,
     updateDifficulty,
+    updatePreferences,
+    toggleTheme,
+    resetAllPreferences,
+    clearHistory,
+    exportSettingsJson,
     updateStudyText,
     loadSampleLesson,
     captureActiveTab,
@@ -45,105 +57,125 @@ export default function SidePanelApp() {
         <Header
           subtitle="Interactive Study Workspace"
           language={language}
+          languageMode={languageMode}
           theme={theme}
           onToggleTheme={toggleTheme}
           apiOnline={apiOnline}
           checkingHealth={checkingHealth}
           onRefreshHealth={() => void checkBackend()}
+          settingsOpen={settingsOpen}
+          onToggleSettings={() => setSettingsOpen((prev) => !prev)}
         />
       </div>
 
       <main className="mx-auto max-w-2xl space-y-4 p-3 sm:p-4">
-        <section className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <LanguageSelector
-              value={language}
-              onChange={(next) => void updateLanguage(next)}
-            />
-            <DifficultySelector
-              value={difficultyLevel}
-              onChange={(next) => void updateDifficulty(next)}
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={refreshLesson}
-            className="w-full rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-500 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-500/20 transition hover:opacity-95"
-          >
-            Refresh Lesson View
-          </button>
-        </section>
-
-        <OriginalContentCard
-          title={lessonTitle}
-          text={studyText}
-          sourceType={sourceType}
-          onChangeText={updateStudyText}
-          onCaptureTab={() => void captureActiveTab()}
-          onSpeak={speakPassage}
-        />
-
-        <TabNavigation
-          activeTab={activeTab}
-          onSelect={setActiveTab}
-          counts={{
-            translate: lesson.translationSegments.length,
-            vocabulary: lesson.vocabulary.length,
-            concepts: lesson.concepts.length,
-            quiz: lesson.quiz.length,
-          }}
-        />
-
-        {viewState === "loading" && <LoadingSkeleton cards={2} />}
-
-        {viewState === "error" && (
-          <ErrorState
-            title="Could not load page content"
-            message={
-              errorMessage ?? "An unexpected error occurred while reading the page."
-            }
-            onRetry={loadSampleLesson}
+        {settingsOpen ? (
+          <SettingsScreen
+            preferences={preferences}
+            history={history}
+            error={preferencesError}
+            onUpdate={updatePreferences}
+            onReset={resetAllPreferences}
+            onExportJson={exportSettingsJson}
+            onClearHistory={clearHistory}
+            onClose={() => setSettingsOpen(false)}
           />
-        )}
+        ) : (
+          <>
+            <section className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <LanguageSelector
+                  value={language}
+                  onChange={(next) => void updateLanguage(next)}
+                />
+                <DifficultySelector
+                  value={difficultyLevel}
+                  onChange={(next) => void updateDifficulty(next)}
+                />
+              </div>
 
-        {viewState === "empty" && (
-          <EmptyState
-            title="No study text yet"
-            description="Paste an English paragraph above, capture text from your active browser tab, or load our sample lesson."
-            actionLabel="Load Sample Lesson"
-            onAction={loadSampleLesson}
-          />
-        )}
+              <button
+                type="button"
+                onClick={refreshLesson}
+                className="w-full rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-500 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-500/20 transition hover:opacity-95"
+              >
+                Refresh Lesson View
+              </button>
+            </section>
 
-        {viewState === "ready" && (
-          <div className="pb-6">
-            {activeTab === "translate" && (
-              <TranslationCard
-                language={language}
-                segments={lesson.translationSegments}
+            <OriginalContentCard
+              title={lessonTitle}
+              text={studyText}
+              sourceType={sourceType}
+              onChangeText={updateStudyText}
+              onCaptureTab={() => void captureActiveTab()}
+              onSpeak={speakPassage}
+            />
+
+            <TabNavigation
+              activeTab={activeTab}
+              onSelect={setActiveTab}
+              counts={{
+                translate: lesson.translationSegments.length,
+                vocabulary: lesson.vocabulary.length,
+                concepts: lesson.concepts.length,
+                quiz: lesson.quiz.length,
+              }}
+            />
+
+            {viewState === "loading" && <LoadingSkeleton cards={2} />}
+
+            {viewState === "error" && (
+              <ErrorState
+                title="Could not load page content"
+                message={
+                  errorMessage ??
+                  "An unexpected error occurred while reading the page."
+                }
+                onRetry={loadSampleLesson}
               />
             )}
 
-            {activeTab === "explain" && (
-              <SimplifiedExplanationCard
-                difficultyLevel={difficultyLevel}
-                summary={lesson.simplifiedSummary}
-                keyTakeaways={lesson.keyTakeaways}
-                analogyNote={lesson.analogyNote}
+            {viewState === "empty" && (
+              <EmptyState
+                title="No study text yet"
+                description="Paste an English paragraph above, capture text from your active browser tab, or load our sample lesson."
+                actionLabel="Load Sample Lesson"
+                onAction={loadSampleLesson}
               />
             )}
 
-            {activeTab === "vocabulary" && (
-              <VocabularyCards terms={lesson.vocabulary} />
-            )}
+            {viewState === "ready" && (
+              <div className="pb-6">
+                {activeTab === "translate" && (
+                  <TranslationCard
+                    language={language}
+                    languageMode={languageMode}
+                    segments={lesson.translationSegments}
+                  />
+                )}
 
-            {activeTab === "concepts" && (
-              <ConceptCard concepts={lesson.concepts} />
-            )}
+                {activeTab === "explain" && (
+                  <SimplifiedExplanationCard
+                    difficultyLevel={difficultyLevel}
+                    summary={lesson.simplifiedSummary}
+                    keyTakeaways={lesson.keyTakeaways}
+                    analogyNote={lesson.analogyNote}
+                  />
+                )}
 
-            {activeTab === "quiz" && <QuizComponent questions={lesson.quiz} />}
-          </div>
+                {activeTab === "vocabulary" && (
+                  <VocabularyCards terms={lesson.vocabulary} />
+                )}
+
+                {activeTab === "concepts" && (
+                  <ConceptCard concepts={lesson.concepts} />
+                )}
+
+                {activeTab === "quiz" && <QuizComponent questions={lesson.quiz} />}
+              </div>
+            )}
+          </>
         )}
       </main>
     </div>

@@ -1,9 +1,14 @@
 import type { LearningLanguage } from "../types/api";
 import type { TranslationSegmentItem } from "../types/learning";
+import {
+  LANGUAGE_MODE_OPTIONS,
+  type PreferredLanguageMode,
+} from "../types/storage";
 import { CopyButton } from "./CopyButton";
 
 interface TranslationCardProps {
   language: LearningLanguage;
+  languageMode?: PreferredLanguageMode;
   segments: TranslationSegmentItem[];
 }
 
@@ -13,7 +18,15 @@ const LANGUAGE_LABELS: Record<LearningLanguage, string> = {
   en: "English · Bilingual",
 };
 
-export function TranslationCard({ language, segments }: TranslationCardProps) {
+export function TranslationCard({
+  language,
+  languageMode,
+  segments,
+}: TranslationCardProps) {
+  const modeMeta = languageMode
+    ? LANGUAGE_MODE_OPTIONS.find((item) => item.id === languageMode)
+    : undefined;
+  const headerLabel = modeMeta?.label ?? LANGUAGE_LABELS[language];
   const fullTranslationText = segments
     .map((seg) =>
       seg.secondaryText
@@ -27,7 +40,7 @@ export function TranslationCard({ language, segments }: TranslationCardProps) {
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-            {LANGUAGE_LABELS[language]}
+            {headerLabel}
           </span>
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">
             Side-by-Side Translation

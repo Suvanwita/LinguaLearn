@@ -1,8 +1,11 @@
 import { runLearningPipeline } from "../services/apiClient";
 import {
-  getActiveSession,
+  getActiveSessionMetadata,
   getPreferences,
-  saveActiveSession,
+  initializePreferences,
+  recordLearningHistoryEntry,
+  resetPreferences,
+  saveActiveSessionMetadata,
   savePreferences,
 } from "../services/storage";
 import type {
@@ -12,16 +15,24 @@ import type {
   PingPayload,
   StartLearningSessionMessage,
 } from "../types/messages";
-import type { LearningSession, UserPreferences } from "../types/storage";
+import type {
+  LearningSession,
+  StoredSessionMetadata,
+  UserPreferences,
+} from "../types/storage";
 
 const DEFAULT_SAMPLE_TEXT =
   "Photosynthesis is the process by which green plants convert light energy into chemical energy using chlorophyll.";
 
 chrome.runtime.onInstalled.addListener(() => {
-  void getPreferences().then((prefs) => savePreferences(prefs));
+  void initializePreferences();
   if (chrome.sidePanel?.setPanelBehavior) {
     void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
   }
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  void initializePreferences();
 });
 
 chrome.runtime.onMessage.addListener(
@@ -62,11 +73,19 @@ async function handleRuntimeMessage(
 
     case "UPDATE_PREFERENCES": {
       const updated = await savePreferences(message.payload);
+      broadcastMessage({ type: "PREFERENCES_UPDATED", payload: updated });
       return { ok: true, data: updated };
     }
 
+    case "RESET_PREFERENCES": {
+      const reset = await resetPreferences();
+      broadcastMessage({ type: "PREFERENCES_UPDATED", payload: reset });
+      return { ok: true, data: reset };
+    }
+
     case "GET_ACTIVE_SESSION": {
-      const session = await getActiveSession();
+      const session: StoredSessionMetadata | null =
+        await getActiveSessionMetadata();
       return { ok: true, data: session };
     }
 
@@ -95,8 +114,9 @@ async function handleRuntimeMessage(
 async function startLearningSession(
   payload: StartLearningSessionMessage["payload"],
 ): Promise<LearningSession> {
-  await savePreferences({
+  const prefs = await savePreferences({
     language: payload.language,
+    ...(payload.languageMode ? { languageMode: payload.languageMode } : {}),
     difficultyLevel: payload.difficultyLevel,
   });
 
@@ -127,14 +147,18 @@ async function startLearningSession(
     pageTitle = pageTitle || "Sample Lesson: Photosynthesis";
   }
 
+  const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
+
   const session: LearningSession = {
     id: crypto.randomUUID(),
     text,
     sourceType,
     pageTitle,
     sourceUrl,
-    language: payload.language,
-    difficultyLevel: payload.difficultyLevel,
+    wordCount,
+    language: prefs.language,
+    languageMode: prefs.languageMode,
+    difficultyLevel: prefs.difficultyLevel,
     status: "loading",
     errorMessage: null,
     translation: null,
@@ -144,14 +168,15 @@ async function startLearningSession(
     updatedAt: new Date().toISOString(),
   };
 
-  await saveActiveSession(session);
-  notifySessionUpdated(session);
+  // Persist only non-raw metadata; raw webpage text stays transient in memory/messages.
+  await saveActiveSessionMetadata(session);
+  broadcastMessage({ type: "SESSION_UPDATED", payload: session });
 
   try {
     const result = await runLearningPipeline({
       text,
-      language: payload.language,
-      difficultyLevel: payload.difficultyLevel,
+      language: prefs.language,
+      difficultyLevel: prefs.difficultyLevel,
     });
 
     const completed: LearningSession = {
@@ -163,8 +188,17 @@ async function startLearningSession(
       assessment: result.assessment,
       updatedAt: new Date().toISOString(),
     };
-    await saveActiveSession(completed);
-    notifySessionUpdated(completed);
+    await saveActiveSessionMetadata(completed);
+    await recordLearningHistoryEntry({
+      id: completed.id,
+      title: completed.pageTitle || "Study Passage",
+      sourceType: completed.sourceType,
+      languageMode: completed.languageMode,
+      difficultyLevel: completed.difficultyLevel,
+      wordCount: completed.wordCount,
+      recordedAt: completed.updatedAt,
+    });
+    broadcastMessage({ type: "SESSION_UPDATED", payload: completed });
     return completed;
   } catch (err) {
     const failed: LearningSession = {
@@ -174,22 +208,17 @@ async function startLearningSession(
         err instanceof Error ? err.message : "Failed to connect to LinguaLearn API.",
       updatedAt: new Date().toISOString(),
     };
-    await saveActiveSession(failed);
-    notifySessionUpdated(failed);
+    await saveActiveSessionMetadata(failed);
+    broadcastMessage({ type: "SESSION_UPDATED", payload: failed });
     return failed;
   }
 }
 
-function notifySessionUpdated(session: LearningSession): void {
+function broadcastMessage(message: ExtensionMessage): void {
   try {
-    void chrome.runtime
-      .sendMessage({
-        type: "SESSION_UPDATED",
-        payload: session,
-      } satisfies ExtensionMessage)
-      .catch(() => {
-        // Ignore when no popup or side panel listener is open.
-      });
+    void chrome.runtime.sendMessage(message).catch(() => {
+      // Ignore when no popup or side panel listener is open.
+    });
   } catch {
     // Ignore outside active runtime listeners.
   }
