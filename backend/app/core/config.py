@@ -40,6 +40,13 @@ class Settings(BaseSettings):
     translation_max_length: int = Field(default=256, ge=32, le=1024)
     translation_num_beams: int = Field(default=5, ge=1, le=8)
     translation_cache_size: int = Field(default=512, ge=0, le=10000)
+    terminology_subject_strategies: dict[str, str] = Field(
+        default_factory=lambda: {
+            "computer_science": "preserve_english",
+            "mathematics": "glossary_translate",
+            "physics": "glossary_translate",
+        }
+    )
     explanation_model_name: str = "google/flan-t5-base"
     embedding_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
     spacy_model_name: str = "en_core_web_sm"

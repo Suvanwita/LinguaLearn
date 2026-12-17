@@ -244,6 +244,13 @@ class EduTermService:
         result = self.extract(TermExtractRequest(text=text, subject=subject))
         return result.terms
 
+    def get_aliases_by_term(self) -> dict[str, tuple[str, ...]]:
+        """Return canonical-term -> alias surfaces mapping for placeholder masking."""
+        return {
+            entry.canonical_key: entry.aliases
+            for entry in self._glossary.entries_by_phrase.values()
+        }
+
     def _extract_noun_phrases(self, text: str, nlp: Any) -> list[str]:
         if nlp is not None:
             doc = nlp(text)

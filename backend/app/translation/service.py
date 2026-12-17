@@ -6,8 +6,12 @@ from app.core.config import Settings
 from app.core.exceptions import ServiceUnavailableError
 from app.core.lazy_model import ModelState
 from app.schemas.common import TargetLanguage
+from app.schemas.terminology import ExtractedTerm, TermExtractRequest
 from app.schemas.translation import (
+    AnnotatedVocabularyItem,
     LanguageMode,
+    TerminologyConsistencyReport,
+    TerminologyStrategy,
     TranslatedSegment,
     TranslateRequest,
     TranslateResponse,
@@ -20,12 +24,19 @@ from app.translation.indictrans import (
     IndicTransModelLoadError,
 )
 from app.translation.mock_adapter import MockTranslationAdapter
+from app.translation.terminology_pipeline import (
+    MaskedTextResult,
+    build_annotated_vocabulary,
+    mask_protected_terms,
+    resolve_terminology_strategy,
+    restore_and_validate_placeholders,
+)
 
 logger = logging.getLogger(__name__)
 
 
 class IndicTrans2TranslationService:
-    """Orchestrates IndicTrans2 translation with lazy loading, chunking, cache, and mock fallback."""
+    """Orchestrates EduTerm terminology-preserving translation with IndicTrans2 and mock fallback."""
 
     def __init__(
         self,
@@ -63,14 +74,27 @@ class IndicTrans2TranslationService:
             target_language
         )
 
-        protected_terms: list[str] = []
-        if request.preserve_terms and self._terminology is not None:
-            protected_terms = [
-                t.term
-                for t in self._terminology.get_protected_terms(
-                    request.text, subject=request.subject
-                )
-            ]
+        # Steps 2 & 3: Identify technical terms and determine terminology strategy.
+        extracted_terms: list[ExtractedTerm] = []
+        detected_subject = request.subject
+        aliases_by_term: dict[str, tuple[str, ...]] | None = None
+        if self._terminology is not None:
+            term_result = self._terminology.extract(
+                TermExtractRequest(text=request.text, subject=request.subject)
+            )
+            extracted_terms = term_result.terms
+            detected_subject = request.subject or term_result.detected_subject
+            aliases_by_term = self._terminology.get_aliases_by_term()
+
+        strategy = resolve_terminology_strategy(
+            language_mode=language_mode,
+            subject=detected_subject,
+            settings=self._settings,
+            override=request.terminology_strategy,
+        )
+        protected_terms = (
+            [t.term for t in extracted_terms] if request.preserve_terms else []
+        )
 
         # English-only mode needs no IndicTrans2 translation pass.
         if target_language == TargetLanguage.ENGLISH:
@@ -79,6 +103,14 @@ class IndicTrans2TranslationService:
                 max_chunk_chars=self._settings.translation_max_chunk_chars,
             )
             segments = [TranslatedSegment(source_text=c) for c in chunks]
+            dummy_masked = mask_protected_terms(
+                request.text,
+                extracted_terms if request.preserve_terms else [],
+                target_language="en",
+                strategy=TerminologyStrategy.PRESERVE_ENGLISH,
+                aliases_by_term=aliases_by_term,
+            )
+            vocab = build_annotated_vocabulary(extracted_terms, dummy_masked)
             elapsed = round(time.perf_counter() - started, 4)
             return TranslateResponse(
                 original_text=request.text,
@@ -87,7 +119,7 @@ class IndicTrans2TranslationService:
                 target_language=target_language,
                 processing_time=elapsed,
                 language_mode=language_mode,
-                subject=request.subject,
+                subject=detected_subject,
                 mode="mock" if not self._settings.enable_ml_models else "indictrans2",
                 model_id=self._engine.model_id,
                 model_loaded=self._engine.is_loaded,
@@ -95,6 +127,12 @@ class IndicTrans2TranslationService:
                 cache_hit=False,
                 chunks_processed=len(chunks),
                 protected_terms=protected_terms,
+                annotated_vocabulary=vocab,
+                terminology_report=TerminologyConsistencyReport(
+                    strategy_used=TerminologyStrategy.PRESERVE_ENGLISH,
+                    expected_counts=dummy_masked.expected_counts,
+                    actual_counts=dummy_masked.expected_counts,
+                ),
                 segments=segments,
                 combined_output=request.text,
                 notice=None,
@@ -109,29 +147,69 @@ class IndicTrans2TranslationService:
             TargetLanguage.BILINGUAL,
         )
 
+        source_chunks = chunk_educational_text(
+            request.text,
+            max_chunk_chars=self._settings.translation_max_chunk_chars,
+        )
+
         chunks_bn: list[str] = []
         chunks_hi: list[str] = []
-        source_chunks: list[str] = []
         cache_hits: list[bool] = []
+        reports: list[TerminologyConsistencyReport] = []
+        annotated_vocab: list[AnnotatedVocabularyItem] = []
         mode_used = "indictrans2"
         notice: str | None = None
+
+        active_terms = extracted_terms if request.preserve_terms else []
+
+        def run_for_language(
+            lang_code: str, use_mock: bool
+        ) -> tuple[list[str], bool, MaskedTextResult, TerminologyConsistencyReport]:
+            masked = mask_protected_terms(
+                request.text,
+                active_terms,
+                target_language=lang_code,
+                strategy=strategy,
+                aliases_by_term=aliases_by_term,
+            )
+            translator = self._mock_adapter if use_mock else self._engine
+            _, raw_translated_chunks, hit = translator.translate_text(
+                masked.masked_text,
+                source_language=request.source_language,
+                target_language=lang_code,
+            )
+            joined_masked = "\n\n".join(raw_translated_chunks)
+            restoration = restore_and_validate_placeholders(
+                joined_masked, masked, strict=False
+            )
+            restored_chunks = [
+                c.strip() for c in restoration.restored_text.split("\n\n") if c.strip()
+            ]
+            if not restored_chunks:
+                restored_chunks = [restoration.restored_text]
+            return restored_chunks, hit, masked, restoration.report
 
         if self._settings.enable_ml_models:
             try:
                 if include_bn:
-                    source_chunks, chunks_bn, hit_bn = self._engine.translate_text(
-                        request.text,
-                        source_language=request.source_language,
-                        target_language="bn",
+                    chunks_bn, hit_bn, masked_bn, rep_bn = run_for_language(
+                        "bn", use_mock=False
                     )
                     cache_hits.append(hit_bn)
+                    reports.append(rep_bn)
+                    annotated_vocab = build_annotated_vocabulary(
+                        extracted_terms, masked_bn
+                    )
                 if include_hi:
-                    source_chunks, chunks_hi, hit_hi = self._engine.translate_text(
-                        request.text,
-                        source_language=request.source_language,
-                        target_language="hi",
+                    chunks_hi, hit_hi, masked_hi, rep_hi = run_for_language(
+                        "hi", use_mock=False
                     )
                     cache_hits.append(hit_hi)
+                    reports.append(rep_hi)
+                    if not annotated_vocab:
+                        annotated_vocab = build_annotated_vocabulary(
+                            extracted_terms, masked_hi
+                        )
             except (IndicTransModelLoadError, IndicTransInferenceError) as exc:
                 if not self._settings.use_mock_translation:
                     raise ServiceUnavailableError(
@@ -157,20 +235,28 @@ class IndicTrans2TranslationService:
             )
 
         if mode_used in ("mock", "fallback"):
+            reports.clear()
+            cache_hits.clear()
+            annotated_vocab = []
             if include_bn:
-                source_chunks, chunks_bn, hit_bn = self._mock_adapter.translate_text(
-                    request.text,
-                    source_language=request.source_language,
-                    target_language="bn",
+                chunks_bn, hit_bn, masked_bn, rep_bn = run_for_language(
+                    "bn", use_mock=True
                 )
                 cache_hits.append(hit_bn)
+                reports.append(rep_bn)
+                annotated_vocab = build_annotated_vocabulary(
+                    extracted_terms, masked_bn
+                )
             if include_hi:
-                source_chunks, chunks_hi, hit_hi = self._mock_adapter.translate_text(
-                    request.text,
-                    source_language=request.source_language,
-                    target_language="hi",
+                chunks_hi, hit_hi, masked_hi, rep_hi = run_for_language(
+                    "hi", use_mock=True
                 )
                 cache_hits.append(hit_hi)
+                reports.append(rep_hi)
+                if not annotated_vocab:
+                    annotated_vocab = build_annotated_vocabulary(
+                        extracted_terms, masked_hi
+                    )
 
         segments = _build_segments(
             source_chunks=source_chunks,
@@ -178,6 +264,11 @@ class IndicTrans2TranslationService:
             chunks_hi=chunks_hi,
         )
         translated_text = _format_translated_output(segments, target_language)
+        combined_report = _merge_reports(reports, strategy)
+        if combined_report and combined_report.issues:
+            issue_note = " ".join(combined_report.issues)
+            notice = f"{notice} {issue_note}".strip() if notice else issue_note
+
         elapsed = round(time.perf_counter() - started, 4)
 
         return TranslateResponse(
@@ -187,7 +278,7 @@ class IndicTrans2TranslationService:
             target_language=target_language,
             processing_time=elapsed,
             language_mode=language_mode,
-            subject=request.subject,
+            subject=detected_subject,
             mode=mode_used,  # type: ignore[arg-type]
             model_id=(
                 self._engine.model_id
@@ -199,10 +290,41 @@ class IndicTrans2TranslationService:
             cache_hit=bool(cache_hits) and all(cache_hits),
             chunks_processed=len(source_chunks),
             protected_terms=protected_terms,
+            annotated_vocabulary=annotated_vocab,
+            terminology_report=combined_report,
             segments=segments,
             combined_output=translated_text,
             notice=notice,
         )
+
+
+def _merge_reports(
+    reports: list[TerminologyConsistencyReport],
+    strategy: TerminologyStrategy,
+) -> TerminologyConsistencyReport | None:
+    if not reports:
+        return None
+    if len(reports) == 1:
+        return reports[0]
+
+    missing: list[str] = []
+    leftover: list[str] = []
+    issues: list[str] = []
+    for rep in reports:
+        missing.extend(rep.missing_placeholders)
+        leftover.extend(rep.leftover_placeholders)
+        issues.extend(rep.issues)
+
+    return TerminologyConsistencyReport(
+        strategy_used=strategy,
+        all_placeholders_restored=all(r.all_placeholders_restored for r in reports),
+        is_consistent=all(r.is_consistent for r in reports),
+        missing_placeholders=list(dict.fromkeys(missing)),
+        leftover_placeholders=list(dict.fromkeys(leftover)),
+        expected_counts=reports[0].expected_counts,
+        actual_counts=reports[0].actual_counts,
+        issues=list(dict.fromkeys(issues)),
+    )
 
 
 def _default_language_mode(target_language: TargetLanguage) -> LanguageMode:
@@ -236,10 +358,11 @@ def _build_segments(
     chunks_hi: list[str],
 ) -> list[TranslatedSegment]:
     segments: list[TranslatedSegment] = []
-    for idx, src in enumerate(source_chunks):
+    max_len = max(len(source_chunks), len(chunks_bn), len(chunks_hi))
+    for idx in range(max_len):
         segments.append(
             TranslatedSegment(
-                source_text=src,
+                source_text=source_chunks[idx] if idx < len(source_chunks) else "",
                 bengali_text=chunks_bn[idx] if idx < len(chunks_bn) else None,
                 hindi_text=chunks_hi[idx] if idx < len(chunks_hi) else None,
             )
@@ -257,7 +380,7 @@ def _format_translated_output(
         elif target_language == TargetLanguage.HINDI and seg.hindi_text:
             lines.append(seg.hindi_text)
         else:
-            parts = [seg.source_text]
+            parts = [seg.source_text] if seg.source_text else []
             if seg.bengali_text:
                 parts.append(seg.bengali_text)
             if seg.hindi_text:

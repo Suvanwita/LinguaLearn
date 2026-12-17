@@ -39,6 +39,14 @@ class LanguageMode(str, Enum):
     ENGLISH = "english"
 
 
+class TerminologyStrategy(str, Enum):
+    """Strategy for rendering domain technical terms during translation."""
+
+    PRESERVE_ENGLISH = "preserve_english"
+    TRANSLITERATE = "transliterate"
+    GLOSSARY_TRANSLATE = "glossary_translate"
+
+
 class TranslateRequest(BaseModel):
     """Request payload for translating English educational text."""
 
@@ -62,7 +70,11 @@ class TranslateRequest(BaseModel):
     )
     preserve_terms: bool = Field(
         default=True,
-        description="Preserve key English technical terms when using mixed modes.",
+        description="Preserve or apply strategy to technical terms via EduTerm.",
+    )
+    terminology_strategy: TerminologyStrategy | None = Field(
+        default=None,
+        description="Optional override: 'preserve_english', 'transliterate', or 'glossary_translate'.",
     )
 
     @field_validator("text")
@@ -106,6 +118,36 @@ class TranslatedSegment(BaseModel):
     hindi_text: str | None = None
 
 
+class AnnotatedVocabularyItem(BaseModel):
+    """Vocabulary item annotated by EduTerm during translation."""
+
+    term: str
+    subject: str
+    strategy_applied: TerminologyStrategy
+    rendered_as: str
+    definition: str
+    bengali_term: str | None = None
+    bengali_definition: str | None = None
+    hindi_term: str | None = None
+    hindi_definition: str | None = None
+    context: str
+    frequency: int = Field(ge=1)
+    confidence: float = Field(ge=0.0, le=1.0)
+
+
+class TerminologyConsistencyReport(BaseModel):
+    """Validation report confirming placeholder restoration and term consistency."""
+
+    strategy_used: TerminologyStrategy
+    all_placeholders_restored: bool = True
+    is_consistent: bool = True
+    missing_placeholders: list[str] = Field(default_factory=list)
+    leftover_placeholders: list[str] = Field(default_factory=list)
+    expected_counts: dict[str, int] = Field(default_factory=dict)
+    actual_counts: dict[str, int] = Field(default_factory=dict)
+    issues: list[str] = Field(default_factory=list)
+
+
 class TranslateResponse(BaseModel):
     """Translation response with timing, engine diagnostics, and aligned segments."""
 
@@ -123,6 +165,8 @@ class TranslateResponse(BaseModel):
     cache_hit: bool = False
     chunks_processed: int = 1
     protected_terms: list[str] = Field(default_factory=list)
+    annotated_vocabulary: list[AnnotatedVocabularyItem] = Field(default_factory=list)
+    terminology_report: TerminologyConsistencyReport | None = None
     segments: list[TranslatedSegment]
     combined_output: str
     notice: str | None = None
