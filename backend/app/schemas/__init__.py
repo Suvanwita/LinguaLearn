@@ -1,21 +1,64 @@
 """Pydantic request and response schemas."""
 
-from app.schemas.common import ErrorDetail, ErrorResponse
-from app.schemas.content import (
-    ContentAnalyzeRequest,
-    ContentAnalyzeResponse,
+from app.schemas.adaptation import ExplainRequest, ExplainResponse
+from app.schemas.assessment import (
+    AssessmentGenerateRequest,
+    AssessmentGenerateResponse,
+    QuizQuestion,
+)
+from app.schemas.common import (
+    DifficultyLevel,
+    ErrorDetail,
+    ErrorResponse,
+    ExecutionMode,
     SourceType,
     TargetLanguage,
 )
-from app.schemas.health import DependencyStatus, HealthResponse
+from app.schemas.concepts import (
+    ConceptEdge,
+    ConceptExtractRequest,
+    ConceptExtractResponse,
+    ConceptNode,
+)
+from app.schemas.content import ContentAnalyzeRequest, ContentAnalyzeResponse
+from app.schemas.health import (
+    DependencyStatus,
+    HealthResponse,
+    ModelRegistryStatus,
+    ReadinessResponse,
+)
+from app.schemas.speech import SpeechSynthesizeRequest, SpeechSynthesizeResponse
+from app.schemas.translation import (
+    TranslatedSegment,
+    TranslateRequest,
+    TranslateResponse,
+)
 
 __all__ = [
+    "AssessmentGenerateRequest",
+    "AssessmentGenerateResponse",
+    "ConceptEdge",
+    "ConceptExtractRequest",
+    "ConceptExtractResponse",
+    "ConceptNode",
     "ContentAnalyzeRequest",
     "ContentAnalyzeResponse",
     "DependencyStatus",
+    "DifficultyLevel",
     "ErrorDetail",
     "ErrorResponse",
+    "ExecutionMode",
+    "ExplainRequest",
+    "ExplainResponse",
     "HealthResponse",
+    "ModelRegistryStatus",
+    "QuizQuestion",
+    "ReadinessResponse",
     "SourceType",
+    "SpeechSynthesizeRequest",
+    "SpeechSynthesizeResponse",
     "TargetLanguage",
+    "TranslateRequest",
+    "TranslateResponse",
+    "TranslatedSegment",
 ]

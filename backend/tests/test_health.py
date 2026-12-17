@@ -7,23 +7,32 @@ from app.main import create_app
 
 
 def _make_client(tmp_path: Path, **overrides) -> TestClient:
+    data_dir = tmp_path / "data"
     settings = Settings(
-        database_path=tmp_path / "test.db",
+        data_dir=data_dir,
+        database_path=data_dir / "test.db",
         **overrides,
     )
-    app = create_app(settings)
-    return TestClient(app)
+    return TestClient(create_app(settings))
 
 
-def test_root_and_versioned_health_endpoints(tmp_path: Path) -> None:
+def test_liveness_and_readiness_endpoints(tmp_path: Path) -> None:
     with _make_client(tmp_path) as client:
         for path in ("/health", "/api/v1/health"):
             res = client.get(path)
             assert res.status_code == 200
             body = res.json()
             assert body["status"] == "ok"
-            assert body["dependencies"]["database"] == "ok"
             assert "X-Request-ID" in res.headers
+
+        for path in ("/ready", "/api/v1/ready"):
+            res = client.get(path)
+            assert res.status_code == 200
+            body = res.json()
+            assert body["status"] == "ready"
+            assert body["dependencies"]["database"] == "ok"
+            assert body["dependencies"]["data_dir"] == "ok"
+            assert body["models"]["translation"] == "uninitialized"
 
 
 def test_cors_allows_dev_chrome_extension_and_blocks_unknown_web_origin(tmp_path: Path) -> None:

@@ -1,19 +1,15 @@
 import logging
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from app.api.dependencies import get_concept_service, get_translation_service
+from app.concepts import ConceptService
 from app.schemas.content import ContentAnalyzeRequest, ContentAnalyzeResponse
+from app.translation import TranslationService
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/content", tags=["content"])
-
-_PLANNED_PIPELINE_MODULES = {
-    "translation": "pending (IndicTrans2)",
-    "nlp": "pending (spaCy + Hugging Face Transformers)",
-    "embeddings": "pending (Sentence Transformers + Scikit-learn)",
-    "knowledge_graph": "pending (NetworkX)",
-}
 
 
 @router.post(
@@ -21,15 +17,23 @@ _PLANNED_PIPELINE_MODULES = {
     response_model=ContentAnalyzeResponse,
     summary="Validate and preview educational content payload",
 )
-def analyze_content(payload: ContentAnalyzeRequest) -> ContentAnalyzeResponse:
-    """Foundation endpoint validating extension payloads before AI modules are wired."""
+def analyze_content(
+    payload: ContentAnalyzeRequest,
+    translation_service: TranslationService = Depends(get_translation_service),
+    concept_service: ConceptService = Depends(get_concept_service),
+) -> ContentAnalyzeResponse:
+    """Validate extension payloads and report live service availability."""
     words = payload.text.split()
     preview = payload.text[:180] + ("..." if len(payload.text) > 180 else "")
     logger.info(
-        "Received content payload: source_type=%s target_language=%s words=%d",
-        payload.source_type.value,
-        payload.target_language.value,
-        len(words),
+        "Validated content payload",
+        extra={
+            "structured_data": {
+                "source_type": payload.source_type.value,
+                "target_language": payload.target_language.value,
+                "word_count": len(words),
+            }
+        },
     )
     return ContentAnalyzeResponse(
         target_language=payload.target_language,
@@ -39,7 +43,13 @@ def analyze_content(payload: ContentAnalyzeRequest) -> ContentAnalyzeResponse:
         preview_text=preview,
         message=(
             "Backend foundation received and validated your content. "
-            "AI translation and knowledge-graph modules will be attached in the next milestone."
+            "Modular translation, adaptation, concept, assessment, and speech services are wired with lazy fallback."
         ),
-        pipeline_modules=_PLANNED_PIPELINE_MODULES,
+        pipeline_modules={
+            "translation": f"{translation_service.model_state} (IndicTrans2)",
+            "concepts": f"{concept_service.model_state} (spaCy + Sentence Transformers + NetworkX)",
+            "adaptation": "lazy (Hugging Face Transformers)",
+            "assessment": "lazy (Scikit-learn + Transformers)",
+            "speech": "lazy (TTS / Web Speech fallback)",
+        },
     )

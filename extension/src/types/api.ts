@@ -3,14 +3,11 @@ export type TargetLanguage = "bn" | "hi" | "bilingual";
 export type SourceType = "webpage" | "selection" | "pdf";
 
 export interface HealthResponse {
-  status: "ok" | "degraded";
+  status: "ok";
   service: string;
   version: string;
   environment: string;
   timestamp: string;
-  dependencies: {
-    database: "ok" | "error";
-  };
 }
 
 export interface ContentAnalyzeRequest {

@@ -26,16 +26,25 @@ class Settings(BaseSettings):
     host: str = "127.0.0.1"
     port: int = Field(default=8000, ge=1, le=65535)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    log_format: Literal["json", "console"] = "json"
 
+    data_dir: Path = Path("./data")
     database_path: Path = Path("./data/lingualearn.db")
+
+    enable_ml_models: bool = False
+    model_cache_dir: Path = Path("./models")
+    translation_model_name: str = "ai4bharat/indictrans2-en-indic-1B"
+    explanation_model_name: str = "google/flan-t5-base"
+    embedding_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
+    spacy_model_name: str = "en_core_web_sm"
 
     allowed_extension_ids: str = ""
     allow_unpinned_dev_extension: bool = True
     allowed_origins: str = "http://localhost:5173"
 
-    @field_validator("database_path")
+    @field_validator("data_dir", "database_path", "model_cache_dir")
     @classmethod
-    def normalize_database_path(cls, value: Path) -> Path:
+    def normalize_paths(cls, value: Path) -> Path:
         return value.expanduser()
 
     def get_cors_origins(self) -> list[str]:

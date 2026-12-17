@@ -1,22 +1,6 @@
-from enum import Enum
-
 from pydantic import BaseModel, Field, HttpUrl, field_validator
 
-
-class TargetLanguage(str, Enum):
-    """Supported output modes for educational content."""
-
-    BENGALI = "bn"
-    HINDI = "hi"
-    BILINGUAL = "bilingual"
-
-
-class SourceType(str, Enum):
-    """Origin format of captured educational material."""
-
-    WEBPAGE = "webpage"
-    SELECTION = "selection"
-    PDF = "pdf"
+from app.schemas.common import SourceType, TargetLanguage, require_non_blank
 
 
 class ContentAnalyzeRequest(BaseModel):
@@ -48,15 +32,12 @@ class ContentAnalyzeRequest(BaseModel):
 
     @field_validator("text")
     @classmethod
-    def strip_and_require_non_blank(cls, value: str) -> str:
-        cleaned = value.strip()
-        if not cleaned:
-            raise ValueError("Text must contain non-whitespace characters.")
-        return cleaned
+    def validate_non_blank_text(cls, value: str) -> str:
+        return require_non_blank(value)
 
 
 class ContentAnalyzeResponse(BaseModel):
-    """Foundation response schema before AI translation/NLP pipelines are enabled."""
+    """Foundation response schema summarizing validated content and pipeline state."""
 
     status: str = "scaffold_ready"
     target_language: TargetLanguage

@@ -1,0 +1,22 @@
+{
+  "photosynthesis": {
+    "bn": "সালোকসংশ্লেষ",
+    "hi": "प्रकाश संश्लेषण",
+    "definition": "Process used by plants to convert light energy into chemical energy."
+  },
+  "chlorophyll": {
+    "bn": "ক্লোরোফিল",
+    "hi": "क्लोरोफिल",
+    "definition": "Green pigment in plants that absorbs light for photosynthesis."
+  },
+  "ecosystem": {
+    "bn": "বাস্তুতন্ত্র",
+    "hi": "पारिस्थितिकी तंत्र",
+    "definition": "A biological community of interacting organisms and their environment."
+  },
+  "gravity": {
+    "bn": "মহাকর্ষ",
+    "hi": "गुरुत्वाकर्षण",
+    "definition": "Fundamental force attracting objects with mass toward one another."
+  }
+}

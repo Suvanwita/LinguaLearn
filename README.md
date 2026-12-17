@@ -47,9 +47,16 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 Verify endpoints:
-- Health check: `GET http://127.0.0.1:8000/health` and `GET http://127.0.0.1:8000/api/v1/health`
+- Liveness check: `GET http://127.0.0.1:8000/health` and `GET http://127.0.0.1:8000/api/v1/health`
+- Readiness check: `GET http://127.0.0.1:8000/ready` and `GET http://127.0.0.1:8000/api/v1/ready`
 - Interactive API docs: `http://127.0.0.1:8000/docs`
-- Content validation scaffold: `POST http://127.0.0.1:8000/api/v1/content/analyze`
+- Modular `/api/v1` service routes (with lazy ML loading and deterministic fallbacks):
+  - `POST /api/v1/content/analyze`
+  - `POST /api/v1/translate`
+  - `POST /api/v1/explain`
+  - `POST /api/v1/concepts/extract`
+  - `POST /api/v1/assessment/generate`
+  - `POST /api/v1/speech/synthesize`
 
 Run backend tests:
 

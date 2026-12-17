@@ -29,6 +29,18 @@ class AppError(Exception):
         self.details = details
 
 
+class ServiceUnavailableError(AppError):
+    """Raised when a required backend dependency is unavailable."""
+
+    def __init__(self, message: str, *, details: Any = None) -> None:
+        super().__init__(
+            message,
+            code="service_unavailable",
+            status_code=503,
+            details=details,
+        )
+
+
 def _error_response(
     *,
     status_code: int,
